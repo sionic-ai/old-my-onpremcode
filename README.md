@@ -1,3 +1,9 @@
+<div align="center">
+
+<img src=".github/assets/hero-banner.png" alt="OH MY ONPREM CODE - Steroids for your onprem. Ship faster." width="100%" />
+
+</div>
+
 # Oh My OnPremCode
 
 > On-premise OpenCode plugin with local inference support for air-gapped environments.

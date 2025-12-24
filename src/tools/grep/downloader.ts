@@ -5,10 +5,15 @@ import { CACHE_DIR_NAME } from "../../shared/project-info"
 
 export function findFileRecursive(dir: string, filename: string): string | null {
   try {
-    const entries = readdirSync(dir, { withFileTypes: true, recursive: true })
+    const entries = readdirSync(dir, { withFileTypes: true })
     for (const entry of entries) {
+      const fullPath = join(dir, entry.name)
       if (entry.isFile() && entry.name === filename) {
-        return join(entry.parentPath ?? dir, entry.name)
+        return fullPath
+      }
+      if (entry.isDirectory()) {
+        const found = findFileRecursive(fullPath, filename)
+        if (found) return found
       }
     }
   } catch {

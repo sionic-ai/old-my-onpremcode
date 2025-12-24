@@ -175,6 +175,53 @@ function mergeConfigs(
   };
 }
 
+async function performStartupHealthChecks(
+  manager: ReturnType<typeof initInferenceManager>
+): Promise<{ healthy: boolean; message: string }> {
+  const healthResults: string[] = [];
+  let hasHealthyProvider = false;
+
+  const vllmClient = manager.getVllmClient();
+  if (vllmClient) {
+    const endpointHealth = await vllmClient.checkAllEndpoints();
+    const healthyCount = Array.from(endpointHealth.values()).filter(Boolean).length;
+    const totalCount = endpointHealth.size;
+
+    if (healthyCount > 0) {
+      hasHealthyProvider = true;
+      healthResults.push(`vLLM: ${healthyCount}/${totalCount} endpoints healthy`);
+    } else {
+      healthResults.push(`vLLM: all ${totalCount} endpoints unreachable`);
+    }
+
+    log("vLLM health check results:", Object.fromEntries(endpointHealth));
+  }
+
+  const ollamaClient = manager.getOllamaClient();
+  if (ollamaClient) {
+    const isAvailable = await ollamaClient.isAvailable();
+    if (isAvailable) {
+      hasHealthyProvider = true;
+      const models = await ollamaClient.listModels();
+      healthResults.push(`Ollama: connected (${models.length} models available)`);
+    } else {
+      healthResults.push("Ollama: unreachable");
+    }
+
+    log("Ollama health check result:", { available: isAvailable });
+  }
+
+  if (healthResults.length === 0) {
+    log("No inference providers configured");
+    return { healthy: false, message: "No providers configured" };
+  }
+
+  const statusMessage = healthResults.join(" | ");
+  log("On-prem provider status:", statusMessage);
+
+  return { healthy: hasHealthyProvider, message: statusMessage };
+}
+
 function loadPluginConfig(directory: string): OhMyOpenCodeConfig {
   // User-level config path (OS-specific)
   const userConfigPath = path.join(
@@ -219,6 +266,10 @@ const OhMyOpenCodePlugin: Plugin = async (ctx) => {
   
   if (isOnPremModeEnabled) {
     log("On-prem mode enabled, initializing local inference providers");
+    
+    performStartupHealthChecks(inferenceManager).catch((err) => {
+      log("Error during startup health checks:", err);
+    });
   }
 
   const modelContextLimitsCache = new Map<string, number>();
