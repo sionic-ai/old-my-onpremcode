@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs"
 import type { CheckResult, CheckDefinition, PluginInfo } from "../types"
 import { CHECK_IDS, CHECK_NAMES, PACKAGE_NAME } from "../constants"
 import { parseJsonc, getOpenCodeConfigPaths } from "../../../shared"
+import { PROJECT_NAME } from "../../../shared/project-info"
 
 function detectConfigPath(): { path: string; format: "json" | "jsonc" } | null {
   const paths = getOpenCodeConfigPaths({ binary: "opencode", version: null })
@@ -86,7 +87,7 @@ export async function checkPluginRegistration(): Promise<CheckResult> {
       status: "fail",
       message: "OpenCode config file not found",
       details: [
-        "Run: bunx oh-my-opencode install",
+        `Run: bunx ${PROJECT_NAME} install`,
         `Expected: ${expectedPaths.configJson} or ${expectedPaths.configJsonc}`,
       ],
     }
@@ -98,7 +99,7 @@ export async function checkPluginRegistration(): Promise<CheckResult> {
       status: "fail",
       message: "Plugin not registered in config",
       details: [
-        "Run: bunx oh-my-opencode install",
+        `Run: bunx ${PROJECT_NAME} install`,
         `Config: ${info.configPath}`,
       ],
     }

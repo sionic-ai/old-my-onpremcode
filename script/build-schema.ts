@@ -1,8 +1,9 @@
 #!/usr/bin/env bun
 import * as z from "zod"
 import { OhMyOpenCodeConfigSchema } from "../src/config/schema"
+import { GITHUB_RAW_URL, PROJECT_NAME, SCHEMA_FILE_NAME } from "../src/shared/project-info"
 
-const SCHEMA_OUTPUT_PATH = "assets/oh-my-opencode.schema.json"
+const SCHEMA_OUTPUT_PATH = `assets/${SCHEMA_FILE_NAME}`
 
 async function main() {
   console.log("Generating JSON Schema...")
@@ -14,9 +15,9 @@ async function main() {
 
   const finalSchema = {
     $schema: "http://json-schema.org/draft-07/schema#",
-    $id: "https://raw.githubusercontent.com/code-yeongyu/oh-my-opencode/master/assets/oh-my-opencode.schema.json",
-    title: "Oh My OpenCode Configuration",
-    description: "Configuration schema for oh-my-opencode plugin",
+    $id: `${GITHUB_RAW_URL}/assets/${SCHEMA_FILE_NAME}`,
+    title: "Oh My OnPremCode Configuration",
+    description: `Configuration schema for ${PROJECT_NAME} plugin`,
     ...jsonSchema,
   }
 

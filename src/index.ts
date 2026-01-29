@@ -82,6 +82,54 @@ import { log, detectExternalNotificationPlugin, getNotificationConflictWarning, 
 import { loadPluginConfig } from "./plugin-config";
 import { createModelCacheState, getModelLimit } from "./plugin-state";
 import { createConfigHandler } from "./plugin-handlers";
+import { initInferenceManager } from "./inference";
+
+async function performStartupHealthChecks(
+  manager: ReturnType<typeof initInferenceManager>
+): Promise<{ healthy: boolean; message: string }> {
+  const healthResults: string[] = [];
+  let hasHealthyProvider = false;
+
+  const vllmClient = manager.getVllmClient();
+  if (vllmClient) {
+    const endpointHealth = await vllmClient.checkAllEndpoints();
+    const healthyCount = Array.from(endpointHealth.values()).filter(Boolean).length;
+    const totalCount = endpointHealth.size;
+
+    if (healthyCount > 0) {
+      hasHealthyProvider = true;
+      healthResults.push(`vLLM: ${healthyCount}/${totalCount} endpoints healthy`);
+    } else {
+      healthResults.push(`vLLM: all ${totalCount} endpoints unreachable`);
+    }
+
+    log("vLLM health check results:", Object.fromEntries(endpointHealth));
+  }
+
+  const ollamaClient = manager.getOllamaClient();
+  if (ollamaClient) {
+    const isAvailable = await ollamaClient.isAvailable();
+    if (isAvailable) {
+      hasHealthyProvider = true;
+      const models = await ollamaClient.listModels();
+      healthResults.push(`Ollama: connected (${models.length} models available)`);
+    } else {
+      healthResults.push("Ollama: unreachable");
+    }
+
+    log("Ollama health check result:", { available: isAvailable });
+  }
+
+  if (healthResults.length === 0) {
+    log("No inference providers configured");
+    return { healthy: false, message: "No providers configured" };
+  }
+
+  const statusMessage = healthResults.join(" | ");
+  log("On-prem provider status:", statusMessage);
+
+  return { healthy: hasHealthyProvider, message: statusMessage };
+}
 
 const OhMyOpenCodePlugin: Plugin = async (ctx) => {
   log("[OhMyOpenCodePlugin] ENTRY - plugin loading", { directory: ctx.directory })
@@ -89,6 +137,10 @@ const OhMyOpenCodePlugin: Plugin = async (ctx) => {
   startTmuxCheck();
 
   const pluginConfig = loadPluginConfig(ctx.directory, ctx);
+  const inferenceManager = initInferenceManager(pluginConfig.onprem);
+  const isOnPremModeEnabled =
+    inferenceManager.isOnPremMode() ||
+    pluginConfig.onprem?.disable_internet_features === true;
   const disabledHooks = new Set(pluginConfig.disabled_hooks ?? []);
   const firstMessageVariantGate = createFirstMessageVariantGate();
 
@@ -102,6 +154,53 @@ const OhMyOpenCodePlugin: Plugin = async (ctx) => {
   const isHookEnabled = (hookName: HookName) => !disabledHooks.has(hookName);
 
   const modelCacheState = createModelCacheState();
+
+  if (isOnPremModeEnabled) {
+    log("On-prem mode enabled, initializing local inference providers");
+    performStartupHealthChecks(inferenceManager).catch((err) => {
+      log("Error during startup health checks:", err);
+    });
+  }
+
+  if (isOnPremModeEnabled && pluginConfig.onprem?.model_mapping) {
+    const defaultProvider = inferenceManager.getVllmClient()
+      ? "vllm"
+      : inferenceManager.getOllamaClient()
+        ? "ollama"
+        : null;
+
+    const mapModel = (model: string | undefined): string | undefined => {
+      if (!model || !defaultProvider) return model;
+      const localModel = pluginConfig.onprem?.model_mapping?.[model];
+      if (localModel) {
+        return `${defaultProvider}/${localModel}`;
+      }
+      return model;
+    };
+
+    if (pluginConfig.categories) {
+      for (const category of Object.values(pluginConfig.categories)) {
+        if (!category?.model) continue;
+        const mappedModel = mapModel(category.model);
+        if (mappedModel && mappedModel !== category.model) {
+          log("Mapped category model", { from: category.model, to: mappedModel });
+          category.model = mappedModel;
+        }
+      }
+    }
+
+    if (pluginConfig.agents) {
+      for (const [agentName, agentConfig] of Object.entries(pluginConfig.agents)) {
+        const agent = agentConfig as { model?: string };
+        if (!agent?.model) continue;
+        const mappedModel = mapModel(agent.model);
+        if (mappedModel && mappedModel !== agent.model) {
+          log("Mapped agent override model", { agent: agentName, from: agent.model, to: mappedModel });
+          agent.model = mappedModel;
+        }
+      }
+    }
+  }
 
   const contextWindowMonitor = isHookEnabled("context-window-monitor")
     ? createContextWindowMonitorHook(ctx)
@@ -180,7 +279,7 @@ const OhMyOpenCodePlugin: Plugin = async (ctx) => {
   const rulesInjector = isHookEnabled("rules-injector")
     ? createRulesInjectorHook(ctx)
     : null;
-  const autoUpdateChecker = isHookEnabled("auto-update-checker")
+  const autoUpdateChecker = !isOnPremModeEnabled && isHookEnabled("auto-update-checker")
     ? createAutoUpdateCheckerHook(ctx, {
         showStartupToast: isHookEnabled("startup-toast"),
         isSisyphusEnabled: pluginConfig.sisyphus_agent?.disabled !== true,
@@ -330,6 +429,7 @@ const OhMyOpenCodePlugin: Plugin = async (ctx) => {
   const systemMcpNames = getSystemMcpServerNames();
   const builtinSkills = createBuiltinSkills({ browserProvider }).filter((skill) => {
     if (disabledSkills.has(skill.name as never)) return false;
+    if (isOnPremModeEnabled && skill.mcpConfig) return false;
     if (skill.mcpConfig) {
       for (const mcpName of Object.keys(skill.mcpConfig)) {
         if (systemMcpNames.has(mcpName)) return false;
@@ -352,24 +452,29 @@ const OhMyOpenCodePlugin: Plugin = async (ctx) => {
     projectSkills,
     opencodeProjectSkills
   );
-  const skillMcpManager = new SkillMcpManager();
+  const filteredSkills = isOnPremModeEnabled
+    ? mergedSkills.filter((skill) => !skill.mcpConfig)
+    : mergedSkills;
+  const skillMcpManager = !isOnPremModeEnabled ? new SkillMcpManager() : null;
   const getSessionIDForMcp = () => getMainSessionID() || "";
   const skillTool = createSkillTool({
-    skills: mergedSkills,
-    mcpManager: skillMcpManager,
+    skills: filteredSkills,
+    mcpManager: skillMcpManager ?? undefined,
     getSessionID: getSessionIDForMcp,
     gitMasterConfig: pluginConfig.git_master,
   });
-  const skillMcpTool = createSkillMcpTool({
-    manager: skillMcpManager,
-    getLoadedSkills: () => mergedSkills,
-    getSessionID: getSessionIDForMcp,
-  });
+  const skillMcpTool = skillMcpManager
+    ? createSkillMcpTool({
+        manager: skillMcpManager,
+        getLoadedSkills: () => filteredSkills,
+        getSessionID: getSessionIDForMcp,
+      })
+    : null;
 
   const commands = discoverCommandsSync();
   const slashcommandTool = createSlashcommandTool({
     commands,
-    skills: mergedSkills,
+    skills: filteredSkills,
   });
 
   const autoSlashCommand = isHookEnabled("auto-slash-command")
@@ -380,6 +485,7 @@ const OhMyOpenCodePlugin: Plugin = async (ctx) => {
     ctx: { directory: ctx.directory, client: ctx.client },
     pluginConfig,
     modelCacheState,
+    inferenceManager,
   });
 
   return {
@@ -390,7 +496,7 @@ const OhMyOpenCodePlugin: Plugin = async (ctx) => {
       ...(lookAt ? { look_at: lookAt } : {}),
       delegate_task: delegateTask,
       skill: skillTool,
-      skill_mcp: skillMcpTool,
+      ...(skillMcpTool ? { skill_mcp: skillMcpTool } : {}),
       slashcommand: slashcommandTool,
       interactive_bash,
     },
@@ -549,7 +655,7 @@ const OhMyOpenCodePlugin: Plugin = async (ctx) => {
            clearSessionAgent(sessionInfo.id);
            resetMessageCursor(sessionInfo.id);
            firstMessageVariantGate.clear(sessionInfo.id);
-           await skillMcpManager.disconnectSession(sessionInfo.id);
+           await skillMcpManager?.disconnectSession(sessionInfo.id);
            await lspManager.cleanupTempDirectoryClients();
            await tmuxSessionManager.onSessionDeleted({
              sessionID: sessionInfo.id,

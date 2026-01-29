@@ -2,8 +2,9 @@ import * as path from "node:path"
 import * as os from "node:os"
 import * as fs from "node:fs"
 import { getOpenCodeConfigDir } from "../../shared"
+import { NPM_PACKAGE_NAME } from "../../shared/project-info"
 
-export const PACKAGE_NAME = "oh-my-opencode"
+export const PACKAGE_NAME = NPM_PACKAGE_NAME
 export const NPM_REGISTRY_URL = `https://registry.npmjs.org/-/package/${PACKAGE_NAME}/dist-tags`
 export const NPM_FETCH_TIMEOUT = 5000
 

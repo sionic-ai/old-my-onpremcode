@@ -19,14 +19,30 @@ const allBuiltinMcps: Record<McpName, RemoteMcpConfig> = {
   grep_app,
 }
 
-export function createBuiltinMcps(disabledMcps: string[] = []) {
+const INTERNET_REQUIRED_MCPS: McpName[] = ["websearch", "context7", "grep_app"]
+
+export interface CreateBuiltinMcpsOptions {
+  disabledMcps?: McpName[]
+  isOnPremMode?: boolean
+}
+
+export function createBuiltinMcps(options: CreateBuiltinMcpsOptions = {}) {
+  const { disabledMcps = [], isOnPremMode = false } = options
   const mcps: Record<string, RemoteMcpConfig> = {}
 
+  if (isOnPremMode) {
+    return mcps
+  }
+
   for (const [name, config] of Object.entries(allBuiltinMcps)) {
-    if (!disabledMcps.includes(name)) {
+    if (!disabledMcps.includes(name as McpName)) {
       mcps[name] = config
     }
   }
 
   return mcps
+}
+
+export function getInternetRequiredMcps(): McpName[] {
+  return [...INTERNET_REQUIRED_MCPS]
 }

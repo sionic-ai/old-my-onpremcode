@@ -3,6 +3,7 @@ import { join } from "node:path"
 import type { CheckResult, CheckDefinition, AuthProviderInfo, AuthProviderId } from "../types"
 import { CHECK_IDS, CHECK_NAMES } from "../constants"
 import { parseJsonc, getOpenCodeConfigDir } from "../../../shared"
+import { PROJECT_NAME } from "../../../shared/project-info"
 
 const OPENCODE_CONFIG_DIR = getOpenCodeConfigDir({ binary: "opencode" })
 const OPENCODE_JSON = join(OPENCODE_CONFIG_DIR, "opencode.json")
@@ -58,7 +59,7 @@ export async function checkAuthProvider(providerId: AuthProviderId): Promise<Che
       message: "Auth plugin not installed",
       details: [
         `Plugin: ${AUTH_PLUGINS[providerId].plugin}`,
-        "Run: bunx oh-my-opencode install",
+        `Run: bunx ${PROJECT_NAME} install`,
       ],
     }
   }

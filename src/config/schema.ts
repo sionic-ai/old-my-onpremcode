@@ -363,6 +363,49 @@ export const SisyphusConfigSchema = z.object({
   tasks: SisyphusTasksConfigSchema.optional(),
   swarm: SisyphusSwarmConfigSchema.optional(),
 })
+
+export const VllmEndpointSchema = z.object({
+  url: z.string().url(),
+  model: z.string(),
+  api_key: z.string().optional(),
+  max_tokens: z.number().optional(),
+  temperature: z.number().min(0).max(2).optional(),
+})
+
+export const VllmConfigSchema = z.object({
+  endpoints: z.array(VllmEndpointSchema).optional(),
+  default_endpoint: z.string().optional(),
+  k8s_namespace: z.string().optional(),
+  k8s_service_name: z.string().optional(),
+  k8s_port: z.number().optional(),
+  auto_discover: z.boolean().optional(),
+})
+
+export const OllamaConfigSchema = z.object({
+  enabled: z.boolean().optional(),
+  host: z.string().optional(),
+  port: z.number().optional(),
+  models: z.array(z.string()).optional(),
+})
+
+export const ModelMappingSchema = z.record(z.string(), z.string())
+
+export const BrandingConfigSchema = z.object({
+  logo_ascii: z.string().optional(),
+  logo_path: z.string().optional(),
+  company_name: z.string().optional(),
+  welcome_message: z.string().optional(),
+  primary_color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+})
+
+export const OnPremConfigSchema = z.object({
+  mode: z.enum(["cloud", "onprem"]).optional(),
+  vllm: VllmConfigSchema.optional(),
+  ollama: OllamaConfigSchema.optional(),
+  model_mapping: ModelMappingSchema.optional(),
+  branding: BrandingConfigSchema.optional(),
+  disable_internet_features: z.boolean().optional(),
+})
 export const OhMyOpenCodeConfigSchema = z.object({
   $schema: z.string().optional(),
   disabled_mcps: z.array(AnyMcpNameSchema).optional(),
@@ -385,6 +428,7 @@ export const OhMyOpenCodeConfigSchema = z.object({
   browser_automation_engine: BrowserAutomationConfigSchema.optional(),
   tmux: TmuxConfigSchema.optional(),
   sisyphus: SisyphusConfigSchema.optional(),
+  onprem: OnPremConfigSchema.optional(),
 })
 
 export type OhMyOpenCodeConfig = z.infer<typeof OhMyOpenCodeConfigSchema>
@@ -414,5 +458,11 @@ export type TmuxLayout = z.infer<typeof TmuxLayoutSchema>
 export type SisyphusTasksConfig = z.infer<typeof SisyphusTasksConfigSchema>
 export type SisyphusSwarmConfig = z.infer<typeof SisyphusSwarmConfigSchema>
 export type SisyphusConfig = z.infer<typeof SisyphusConfigSchema>
+export type OnPremConfig = z.infer<typeof OnPremConfigSchema>
+export type VllmConfig = z.infer<typeof VllmConfigSchema>
+export type VllmEndpoint = z.infer<typeof VllmEndpointSchema>
+export type OllamaConfig = z.infer<typeof OllamaConfigSchema>
+export type ModelMapping = z.infer<typeof ModelMappingSchema>
+export type BrandingConfig = z.infer<typeof BrandingConfigSchema>
 
 export { AnyMcpNameSchema, type AnyMcpName, McpNameSchema, type McpName } from "../mcp/types"

@@ -25,8 +25,8 @@ import { loadMcpConfigs } from "../features/claude-code-mcp-loader";
 import { loadAllPluginComponents } from "../features/claude-code-plugin-loader";
 import { createBuiltinMcps } from "../mcp";
 import type { OhMyOpenCodeConfig } from "../config";
+import type { InferenceManager } from "../inference";
 import { log, fetchAvailableModels, readConnectedProvidersCache } from "../shared";
-import { getOpenCodeConfigPaths } from "../shared/opencode-config-dir";
 import { migrateAgentConfig } from "../shared/permission-compat";
 import { AGENT_NAME_MAP } from "../shared/migration";
 import { resolveModelWithFallback } from "../shared/model-resolver";
@@ -40,6 +40,7 @@ export interface ConfigHandlerDeps {
   ctx: { directory: string; client?: any };
   pluginConfig: OhMyOpenCodeConfig;
   modelCacheState: ModelCacheState;
+  inferenceManager?: InferenceManager;
 }
 
 export function resolveCategoryConfig(
@@ -50,7 +51,11 @@ export function resolveCategoryConfig(
 }
 
 export function createConfigHandler(deps: ConfigHandlerDeps) {
-  const { ctx, pluginConfig, modelCacheState } = deps;
+  const { ctx, pluginConfig, modelCacheState, inferenceManager } = deps;
+  const isOnPremMode =
+    inferenceManager?.isOnPremMode() ||
+    pluginConfig.onprem?.mode === "onprem" ||
+    pluginConfig.onprem?.disable_internet_features === true;
 
   return async (config: Record<string, unknown>) => {
     type ProviderConfig = {
@@ -81,6 +86,41 @@ export function createConfigHandler(deps: ConfigHandlerDeps) {
           }
         }
       }
+    }
+
+    if (isOnPremMode && inferenceManager) {
+      type DynamicProviderConfig = Record<
+        string,
+        { api?: string; url?: string; apiKey?: string }
+      >;
+      const providerConfig = (config.provider ?? {}) as DynamicProviderConfig;
+
+      const vllmClient = inferenceManager.getVllmClient();
+      if (vllmClient) {
+        const endpoints = vllmClient.getEndpoints();
+        if (endpoints.length > 0) {
+          const primaryEndpoint = endpoints[0];
+          providerConfig.vllm = {
+            api: "openai",
+            url: primaryEndpoint.url,
+            ...(primaryEndpoint.api_key
+              ? { apiKey: primaryEndpoint.api_key }
+              : {}),
+          };
+          log("Registered vLLM provider", { url: primaryEndpoint.url });
+        }
+      }
+
+      const ollamaClient = inferenceManager.getOllamaClient();
+      if (ollamaClient) {
+        providerConfig.ollama = {
+          api: "ollama",
+          url: `http://${pluginConfig.onprem?.ollama?.host ?? "localhost"}:${pluginConfig.onprem?.ollama?.port ?? 11434}`,
+        };
+        log("Registered Ollama provider");
+      }
+
+      config.provider = providerConfig as typeof config.provider;
     }
 
     const pluginComponents = (pluginConfig.claude_code?.plugins ?? true)
@@ -387,23 +427,78 @@ export function createConfigHandler(deps: ConfigHandlerDeps) {
       agent.permission = { ...agent.permission, delegate_task: "allow" };
     }
 
+    if (isOnPremMode && pluginConfig.onprem?.model_mapping) {
+      const modelMapping = pluginConfig.onprem.model_mapping;
+      const defaultProvider = inferenceManager?.getVllmClient()
+        ? "vllm"
+        : inferenceManager?.getOllamaClient()
+          ? "ollama"
+          : null;
+
+      const mapModel = (model: string | undefined): string | undefined => {
+        if (!model || !defaultProvider) return model;
+        const localModel = modelMapping[model];
+        if (localModel) {
+          return `${defaultProvider}/${localModel}`;
+        }
+        return model;
+      };
+
+      if (config.model) {
+        const mappedModel = mapModel(config.model as string);
+        if (mappedModel && mappedModel !== config.model) {
+          log("Mapped default model", { from: config.model, to: mappedModel });
+          config.model = mappedModel;
+        }
+      }
+
+      if (config.agent) {
+        for (const [agentName, agentConfig] of Object.entries(config.agent)) {
+          const agent = agentConfig as { model?: string };
+          if (agent?.model) {
+            const mappedModel = mapModel(agent.model);
+            if (mappedModel && mappedModel !== agent.model) {
+              log(`Mapped ${agentName} agent model`, { from: agent.model, to: mappedModel });
+              agent.model = mappedModel;
+            }
+          }
+        }
+      }
+
+      if (config.categories) {
+        for (const [categoryName, categoryConfig] of Object.entries(config.categories as Record<string, { model?: string }>)) {
+          if (!categoryConfig?.model) continue;
+          const mappedModel = mapModel(categoryConfig.model);
+          if (mappedModel && mappedModel !== categoryConfig.model) {
+            log(`Mapped ${categoryName} category model`, { from: categoryConfig.model, to: mappedModel });
+            categoryConfig.model = mappedModel;
+          }
+        }
+      }
+    }
+
     config.permission = {
       ...(config.permission as Record<string, unknown>),
-      webfetch: "allow",
+      webfetch: isOnPremMode ? "deny" : "allow",
       external_directory: "allow",
       delegate_task: "deny",
     };
 
-    const mcpResult = (pluginConfig.claude_code?.mcp ?? true)
+    const mcpResult = (pluginConfig.claude_code?.mcp ?? true) && !isOnPremMode
       ? await loadMcpConfigs()
       : { servers: {} };
 
-    config.mcp = {
-      ...createBuiltinMcps(pluginConfig.disabled_mcps),
-      ...(config.mcp as Record<string, unknown>),
-      ...mcpResult.servers,
-      ...pluginComponents.mcpServers,
-    };
+    config.mcp = isOnPremMode
+      ? {}
+      : {
+          ...createBuiltinMcps({
+            disabledMcps: pluginConfig.disabled_mcps,
+            isOnPremMode,
+          }),
+          ...(config.mcp as Record<string, unknown>),
+          ...mcpResult.servers,
+          ...pluginComponents.mcpServers,
+        };
 
     const builtinCommands = loadBuiltinCommands(pluginConfig.disabled_commands);
     const systemCommands = (config.command as Record<string, unknown>) ?? {};

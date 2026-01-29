@@ -4,6 +4,7 @@ import {
   type FallbackEntry,
 } from "../shared/model-requirements"
 import type { InstallConfig } from "./types"
+import { GITHUB_RAW_URL, SCHEMA_FILE_NAME } from "../shared/project-info"
 
 interface ProviderAvailability {
   native: {
@@ -37,7 +38,7 @@ export interface GeneratedOmoConfig {
 const ZAI_MODEL = "zai-coding-plan/glm-4.7"
 
 const ULTIMATE_FALLBACK = "opencode/big-pickle"
-const SCHEMA_URL = "https://raw.githubusercontent.com/code-yeongyu/oh-my-opencode/master/assets/oh-my-opencode.schema.json"
+const SCHEMA_URL = `${GITHUB_RAW_URL}/assets/${SCHEMA_FILE_NAME}`
 
 function toProviderAvailability(config: InstallConfig): ProviderAvailability {
   return {

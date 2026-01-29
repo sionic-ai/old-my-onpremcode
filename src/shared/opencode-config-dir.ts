@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs"
 import { homedir } from "node:os"
 import { join, resolve } from "node:path"
+import { CONFIG_FILE_NAME } from "./project-info"
 
 export type OpenCodeBinaryType = "opencode" | "opencode-desktop"
 
@@ -106,7 +107,7 @@ export function getOpenCodeConfigPaths(options: OpenCodeConfigDirOptions): OpenC
     configJson: join(configDir, "opencode.json"),
     configJsonc: join(configDir, "opencode.jsonc"),
     packageJson: join(configDir, "package.json"),
-    omoConfig: join(configDir, "oh-my-opencode.json"),
+    omoConfig: join(configDir, CONFIG_FILE_NAME),
   }
 }
 

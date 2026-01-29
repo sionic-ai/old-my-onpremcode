@@ -10,6 +10,7 @@ import {
   detectConfigFile,
   migrateConfigFile,
 } from "./shared";
+import { CONFIG_FILE_NAME } from "./shared/project-info";
 
 export function loadConfigFromPath(
   configPath: string,
@@ -94,9 +95,10 @@ export function loadPluginConfig(
   directory: string,
   ctx: unknown
 ): OhMyOpenCodeConfig {
+  const configBaseName = CONFIG_FILE_NAME.replace(/\.json$/i, "");
   // User-level config path - prefer .jsonc over .json
   const configDir = getOpenCodeConfigDir({ binary: "opencode" });
-  const userBasePath = path.join(configDir, "oh-my-opencode");
+  const userBasePath = path.join(configDir, configBaseName);
   const userDetected = detectConfigFile(userBasePath);
   const userConfigPath =
     userDetected.format !== "none"
@@ -104,7 +106,7 @@ export function loadPluginConfig(
       : userBasePath + ".json";
 
   // Project-level config path - prefer .jsonc over .json
-  const projectBasePath = path.join(directory, ".opencode", "oh-my-opencode");
+  const projectBasePath = path.join(directory, ".opencode", configBaseName);
   const projectDetected = detectConfigFile(projectBasePath);
   const projectConfigPath =
     projectDetected.format !== "none"

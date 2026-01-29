@@ -2,6 +2,7 @@ import { readFileSync, existsSync } from "node:fs"
 import type { CheckResult, CheckDefinition } from "../types"
 import { CHECK_IDS, CHECK_NAMES } from "../constants"
 import { parseJsonc, detectConfigFile } from "../../../shared"
+import { CONFIG_FILE_NAME } from "../../../shared/project-info"
 import {
   AGENT_MODEL_REQUIREMENTS,
   CATEGORY_MODEL_REQUIREMENTS,
@@ -42,10 +43,10 @@ function loadAvailableModels(): { providers: string[]; modelCount: number; cache
   }
 }
 
-const PACKAGE_NAME = "oh-my-opencode"
+const CONFIG_BASE_NAME = CONFIG_FILE_NAME.replace(/\.json$/i, "")
 const USER_CONFIG_DIR = join(homedir(), ".config", "opencode")
-const USER_CONFIG_BASE = join(USER_CONFIG_DIR, PACKAGE_NAME)
-const PROJECT_CONFIG_BASE = join(process.cwd(), ".opencode", PACKAGE_NAME)
+const USER_CONFIG_BASE = join(USER_CONFIG_DIR, CONFIG_BASE_NAME)
+const PROJECT_CONFIG_BASE = join(process.cwd(), ".opencode", CONFIG_BASE_NAME)
 
 export interface AgentResolutionInfo {
   name: string

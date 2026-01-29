@@ -8,6 +8,7 @@ import type { OAuthServerMetadata } from "./discovery"
 import { getOrRegisterClient } from "./dcr"
 import type { ClientCredentials, ClientRegistrationStorage } from "./dcr"
 import { findAvailablePort } from "./callback-server"
+import { PROJECT_NAME } from "../../shared/project-info"
 
 export type McpOAuthProviderOptions = {
   serverUrl: string
@@ -222,7 +223,7 @@ export class McpOAuthProvider {
     const clientInfo = await getOrRegisterClient({
       registrationEndpoint: metadata.registrationEndpoint,
       serverIdentifier: this.serverUrl,
-      clientName: "oh-my-opencode",
+      clientName: PROJECT_NAME,
       redirectUris: [this.redirectUrl()],
       tokenEndpointAuthMethod: "none",
       clientId: this.configClientId,

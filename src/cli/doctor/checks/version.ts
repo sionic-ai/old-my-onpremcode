@@ -1,5 +1,6 @@
 import type { CheckResult, CheckDefinition, VersionCheckInfo } from "../types"
 import { CHECK_IDS, CHECK_NAMES } from "../constants"
+import { PROJECT_NAME } from "../../../shared/project-info"
 import {
   getCachedVersion,
   getLatestVersion,
@@ -94,7 +95,7 @@ export async function checkVersionStatus(): Promise<CheckResult> {
       name: CHECK_NAMES[CHECK_IDS.VERSION_STATUS],
       status: "warn",
       message: "Unable to determine current version",
-      details: ["Run: bunx oh-my-opencode get-local-version"],
+      details: [`Run: bunx ${PROJECT_NAME} get-local-version`],
     }
   }
 
@@ -112,7 +113,7 @@ export async function checkVersionStatus(): Promise<CheckResult> {
       name: CHECK_NAMES[CHECK_IDS.VERSION_STATUS],
       status: "warn",
       message: `Update available: ${info.currentVersion} -> ${info.latestVersion}`,
-      details: ["Run: cd ~/.config/opencode && bun update oh-my-opencode"],
+      details: [`Run: cd ~/.config/opencode && bun update ${PROJECT_NAME}`],
     }
   }
 

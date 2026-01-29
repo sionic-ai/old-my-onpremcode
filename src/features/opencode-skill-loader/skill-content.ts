@@ -4,6 +4,7 @@ import type { LoadedSkill } from "./types"
 import { parseFrontmatter } from "../../shared/frontmatter"
 import { readFileSync } from "node:fs"
 import type { GitMasterConfig, BrowserAutomationProvider } from "../../config/schema"
+import { GITHUB_BASE_URL } from "../../shared/project-info"
 
 export interface SkillResolutionOptions {
 	gitMasterConfig?: GitMasterConfig
@@ -81,7 +82,7 @@ export function injectGitMasterConfig(template: string, config?: GitMasterConfig
 	if (commitFooter) {
 		sections.push(`1. **Footer in commit body:**`)
 		sections.push("```")
-		sections.push(`Ultraworked with [Sisyphus](https://github.com/code-yeongyu/oh-my-opencode)`)
+		sections.push(`Ultraworked with [Sisyphus](${GITHUB_BASE_URL})`)
 		sections.push("```")
 		sections.push(``)
 	}
@@ -97,12 +98,12 @@ export function injectGitMasterConfig(template: string, config?: GitMasterConfig
 	if (commitFooter && includeCoAuthoredBy) {
 		sections.push(`**Example (both enabled):**`)
 		sections.push("```bash")
-		sections.push(`git commit -m "{Commit Message}" -m "Ultraworked with [Sisyphus](https://github.com/code-yeongyu/oh-my-opencode)" -m "Co-authored-by: Sisyphus <clio-agent@sisyphuslabs.ai>"`)
+		sections.push(`git commit -m "{Commit Message}" -m "Ultraworked with [Sisyphus](${GITHUB_BASE_URL})" -m "Co-authored-by: Sisyphus <clio-agent@sisyphuslabs.ai>"`)
 		sections.push("```")
 	} else if (commitFooter) {
 		sections.push(`**Example:**`)
 		sections.push("```bash")
-		sections.push(`git commit -m "{Commit Message}" -m "Ultraworked with [Sisyphus](https://github.com/code-yeongyu/oh-my-opencode)"`)
+		sections.push(`git commit -m "{Commit Message}" -m "Ultraworked with [Sisyphus](${GITHUB_BASE_URL})"`)
 		sections.push("```")
 	} else if (includeCoAuthoredBy) {
 		sections.push(`**Example:**`)

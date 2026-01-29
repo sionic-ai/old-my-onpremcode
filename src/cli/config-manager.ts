@@ -5,6 +5,7 @@ import {
   type OpenCodeBinaryType,
   type OpenCodeConfigPaths,
 } from "../shared"
+import { CONFIG_FILE_NAME, NPM_PACKAGE_NAME, PROJECT_NAME } from "../shared/project-info"
 import type { ConfigMergeResult, DetectedConfig, InstallConfig } from "./types"
 import { generateModelConfig } from "./model-fallback"
 
@@ -131,7 +132,7 @@ export async function fetchNpmDistTags(packageName: string): Promise<NpmDistTags
   }
 }
 
-const PACKAGE_NAME = "oh-my-opencode"
+const PACKAGE_NAME = NPM_PACKAGE_NAME
 
 const PRIORITIZED_TAGS = ["latest", "beta", "next"] as const
 
@@ -354,7 +355,7 @@ export function writeOmoConfig(installConfig: InstallConfig): ConfigMergeResult 
 
     return { success: true, configPath: omoConfigPath }
   } catch (err) {
-    return { success: false, configPath: omoConfigPath, error: formatErrorWithSuggestion(err, "write oh-my-opencode config") }
+    return { success: false, configPath: omoConfigPath, error: formatErrorWithSuggestion(err, `write ${CONFIG_FILE_NAME}`) }
   }
 }
 
@@ -646,7 +647,7 @@ export function detectCurrentConfig(): DetectedConfig {
 
   const openCodeConfig = parseResult.config
   const plugins = openCodeConfig.plugin ?? []
-  result.isInstalled = plugins.some((p) => p.startsWith("oh-my-opencode"))
+  result.isInstalled = plugins.some((p) => p.startsWith(PROJECT_NAME))
 
   if (!result.isInstalled) {
     return result

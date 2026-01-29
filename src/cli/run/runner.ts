@@ -1,5 +1,6 @@
 import { createOpencode } from "@opencode-ai/sdk"
 import pc from "picocolors"
+import { PROJECT_NAME } from "../../shared/project-info"
 import type { RunOptions, RunContext } from "./types"
 import { checkCompletionConditions } from "./completion"
 import { createEventState, processEvents, serializeError } from "./events"
@@ -64,7 +65,7 @@ export async function run(options: RunOptions): Promise<number> {
 
       for (let attempt = 1; attempt <= SESSION_CREATE_MAX_RETRIES; attempt++) {
         const sessionRes = await client.session.create({
-          body: { title: "oh-my-opencode run" },
+          body: { title: `${PROJECT_NAME} run` },
         })
 
         if (sessionRes.error) {

@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, chmodSync, unlinkSync, readdirSync } from "node:
 import { join } from "node:path"
 import { spawn } from "bun"
 import { extractZip as extractZipBase } from "../../shared"
+import { CACHE_DIR_NAME } from "../../shared/project-info"
 
 export function findFileRecursive(dir: string, filename: string): string | null {
   try {
@@ -33,7 +34,7 @@ function getPlatformKey(): string {
 
 function getInstallDir(): string {
   const homeDir = process.env.HOME || process.env.USERPROFILE || "."
-  return join(homeDir, ".cache", "oh-my-opencode", "bin")
+  return join(homeDir, ".cache", CACHE_DIR_NAME, "bin")
 }
 
 function getRgPath(): string {
