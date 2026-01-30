@@ -70,10 +70,12 @@ async function installBannerWrapper(configDir, branding) {
   if (!wrapperEnabled) return;
 
   const defaultBanner = [
-    "      ●",
-    "  ██████████",
-    "      █",
+    "       o",
+    "   ___/ \\___",
+    "  /         \\",
+    "  \\_________/",
     "",
+    "     하나은행",
     "하나로 연결된 모두의 금융을 기술로 실현하는 하나금융TI.",
   ].join("\n");
 
@@ -128,6 +130,8 @@ async function installBannerWrapper(configDir, branding) {
 
   const wrapperScript = `#!/usr/bin/env bash
 set -euo pipefail
+if [[ -z "\${LANG:-}" ]]; then export LANG="C.UTF-8"; fi
+if [[ -z "\${LC_ALL:-}" ]]; then export LC_ALL="C.UTF-8"; fi
 
 OPENCODE_REAL_BIN=${JSON.stringify(wrapperRealBin)}
 OPENCODE_BANNER_FILE=${JSON.stringify(bannerPath)}
@@ -165,12 +169,12 @@ fi
       content_lines=5
     fi
     total_lines="$(tput lines 2>/dev/null || echo 40)"
-    default_banner_lines=$((total_lines * 2 / 5))
+    default_banner_lines=$((total_lines * 7 / 10))
     if [[ "\${default_banner_lines}" -lt "\${content_lines}" ]]; then
       default_banner_lines=$((content_lines + 1))
     fi
     banner_lines="\${OPENCODE_BANNER_LINES:-\${default_banner_lines}}"
-    min_opencode_lines="\${OPENCODE_MIN_LINES:-12}"
+    min_opencode_lines="\${OPENCODE_MIN_LINES:-6}"
     if [[ "\${total_lines}" -gt "\${min_opencode_lines}" ]]; then
       max_banner=$((total_lines - min_opencode_lines))
       if [[ "\${banner_lines}" -gt "\${max_banner}" ]]; then
@@ -185,10 +189,11 @@ fi
     printf -v opencode_cmd '%q ' "\${cmd[@]}"
 
     opencode_pane=$(tmux new-session -d -P -F "#{pane_id}" -s "\${session}" "bash -lc '\${opencode_cmd}; tmux wait-for -S \${signal}'")
-    banner_pane=$(tmux split-window -v -b -P -F "#{pane_id}" -t "\${session}" -l "\${banner_lines}" "bash -lc 'cat \"\${tmpfile}\"; tmux wait-for \${signal}'")
+    banner_pane=$(tmux split-window -v -b -P -F "#{pane_id}" -t "\${session}" -l "\${banner_lines}" "bash -lc 'stty -echo; clear; cat \"\${tmpfile}\"; tmux wait-for \${signal}'")
     tmux set-option -t "\${session}" status off >/dev/null
     tmux set-option -t "\${session}" pane-border-status off >/dev/null
     tmux set-option -t "\${session}" mouse off >/dev/null
+    tmux set-window-option -t "\${session}" synchronize-panes off >/dev/null
     tmux select-pane -t "\${opencode_pane}" >/dev/null
     tmux attach -t "\${session}"
     rm -f "\${tmpfile}"
