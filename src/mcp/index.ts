@@ -1,7 +1,7 @@
 import { websearch } from "./websearch"
 import { context7 } from "./context7"
 import { grep_app } from "./grep-app"
-import type { McpName } from "./types"
+import type { McpName, AnyMcpName } from "./types"
 
 export { McpNameSchema, type McpName } from "./types"
 
@@ -22,12 +22,18 @@ const allBuiltinMcps: Record<McpName, RemoteMcpConfig> = {
 const INTERNET_REQUIRED_MCPS: McpName[] = ["websearch", "context7", "grep_app"]
 
 export interface CreateBuiltinMcpsOptions {
-  disabledMcps?: McpName[]
+  disabledMcps?: AnyMcpName[]
   isOnPremMode?: boolean
 }
 
-export function createBuiltinMcps(options: CreateBuiltinMcpsOptions = {}) {
-  const { disabledMcps = [], isOnPremMode = false } = options
+export function createBuiltinMcps(): Record<string, RemoteMcpConfig>
+export function createBuiltinMcps(disabledMcps: AnyMcpName[]): Record<string, RemoteMcpConfig>
+export function createBuiltinMcps(options: CreateBuiltinMcpsOptions): Record<string, RemoteMcpConfig>
+export function createBuiltinMcps(
+  options: CreateBuiltinMcpsOptions | AnyMcpName[] = {}
+): Record<string, RemoteMcpConfig> {
+  const resolvedOptions = Array.isArray(options) ? { disabledMcps: options } : options
+  const { disabledMcps = [], isOnPremMode = false } = resolvedOptions
   const mcps: Record<string, RemoteMcpConfig> = {}
 
   if (isOnPremMode) {

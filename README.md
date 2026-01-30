@@ -62,6 +62,22 @@
 }
 ```
 
+### Automated Install (Makefile)
+
+This performs steps 1-3 automatically: installs deps, builds, and writes config files.
+
+```bash
+VLLM_BASE_URL=http://vllm:8000/v1 \
+VLLM_MODEL=meta-llama/Llama-3.1-70B-Instruct \
+VLLM_API_KEY=optional-api-key \
+make install
+```
+
+Notes:
+- `VLLM_BASE_URL` and `VLLM_MODEL` are required.
+- `VLLM_API_KEY` is optional.
+- Set `OPENCODE_CONFIG_DIR=/custom/dir` to target a non-default config path.
+
 ### Basic On-Prem Configuration
 
 Create `~/.config/opencode/oh-my-onpremcode.json`:

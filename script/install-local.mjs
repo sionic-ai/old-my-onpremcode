@@ -72,18 +72,28 @@ writeJsonFile(opencodePath, opencodeConfig);
 const onpremPath = selectConfigPath(configDir, "oh-my-onpremcode");
 const existingOnprem = readJsoncFile(onpremPath);
 
-const openrouterBaseUrl = (process.env.OPENROUTER_BASE_URL || "https://openrouter.ai/api/v1").trim();
-const openrouterModel = (process.env.OPENROUTER_MODEL || "z-ai/glm-4.7-flash").trim();
-const openrouterKey = (process.env.OPENROUTER_API_KEY || "").trim();
+const vllmBaseUrl = (process.env.VLLM_BASE_URL || "").trim();
+const vllmModel = (process.env.VLLM_MODEL || "").trim();
+const vllmKey = (process.env.VLLM_API_KEY || "").trim();
+
+const missing = [];
+if (!vllmBaseUrl) missing.push("VLLM_BASE_URL");
+if (!vllmModel) missing.push("VLLM_MODEL");
+if (missing.length > 0) {
+  console.error(`Missing required env: ${missing.join(", ")}`);
+  console.error("Example:");
+  console.error("  VLLM_BASE_URL=http://vllm:8000/v1 VLLM_MODEL=meta-llama/Llama-3.1-70B-Instruct make install");
+  process.exit(1);
+}
 
 const endpoint = {
-  url: openrouterBaseUrl,
-  model: openrouterModel,
+  url: vllmBaseUrl,
+  model: vllmModel,
   max_tokens: 512,
   temperature: 0.2,
 };
-if (openrouterKey) {
-  endpoint.api_key = openrouterKey;
+if (vllmKey) {
+  endpoint.api_key = vllmKey;
 }
 
 const defaults = {
@@ -93,9 +103,9 @@ const defaults = {
       endpoints: [endpoint],
     },
     model_mapping: {
-      "anthropic/claude-opus-4-5": openrouterModel,
-      "anthropic/claude-sonnet-4-5": openrouterModel,
-      "openai/gpt-5.2-codex": openrouterModel,
+      "anthropic/claude-opus-4-5": vllmModel,
+      "anthropic/claude-sonnet-4-5": vllmModel,
+      "openai/gpt-5.2-codex": vllmModel,
     },
   },
 };
@@ -103,8 +113,8 @@ const defaults = {
 const merged = mergePreserveExisting(structuredClone(defaults), existingOnprem);
 writeJsonFile(onpremPath, merged);
 
-if (!openrouterKey) {
-  console.warn("OPENROUTER_API_KEY not set; wrote config without api_key.");
+if (!vllmKey) {
+  console.warn("VLLM_API_KEY not set; wrote config without api_key.");
 }
 
 console.log("Installed plugin entry:", pluginEntry);
