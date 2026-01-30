@@ -89,6 +89,39 @@ Notes:
 | `VLLM_API_KEY` | no | Optional API key for vLLM gateway/auth |
 | `OPENCODE_CONFIG_DIR` | no | Override config dir (default: `~/.config/opencode`) |
 | `OPENCODE_INSTALL` | no | Set `0` to skip auto-installing OpenCode |
+| `OPENCODE_BIN_PATH` | no | Path to a local OpenCode binary (used when offline) |
+| `OFFLINE` | no | Set `1` to skip network install steps and prefer local artifacts |
+| `SKIP_DEPS` | no | Set `1` to skip `bun install` (use existing `node_modules`) |
+| `SKIP_BUILD` | no | Set `1` to skip `bun run build` (use existing `dist/`) |
+
+#### Offline / Air-Gapped Install
+
+1) On a connected machine (creates an offline bundle):
+
+```bash
+make bundle-offline
+```
+
+This generates `oh-my-onpremcode-offline.tgz` including `node_modules` and `dist/`.
+
+2) Copy the bundle + OpenCode binary to the air-gapped host.
+
+3) On the air-gapped host:
+
+```bash
+tar -xzf oh-my-onpremcode-offline.tgz
+cd oh-my-onpremcode
+
+OPENCODE_BIN_PATH=/path/to/opencode \
+OFFLINE=1 \
+VLLM_BASE_URL=http://vllm:8000/v1 \
+VLLM_MODEL=meta-llama/Llama-3.1-70B-Instruct \
+make install
+```
+
+Notes:
+- `OFFLINE=1` skips network installs and uses existing `node_modules`/`dist`.
+- If `opencode` is already on PATH, you can omit `OPENCODE_BIN_PATH`.
 
 ### Basic On-Prem Configuration
 
