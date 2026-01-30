@@ -98,6 +98,7 @@ export function createConfigHandler(deps: ConfigHandlerDeps) {
         }
       >;
       const providerConfig = (config.provider ?? {}) as DynamicProviderConfig;
+      const localModelsOnly = pluginConfig.onprem?.local_models_only ?? true;
 
       const vllmClient = inferenceManager.getVllmClient();
       if (vllmClient) {
@@ -107,29 +108,36 @@ export function createConfigHandler(deps: ConfigHandlerDeps) {
           const existing = providerConfig.vllm ?? {};
           const existingModels = existing.models ?? {};
           const modelIds = new Set<string>();
+          const discoveredModels = await vllmClient.listModels();
 
-          for (const endpoint of endpoints) {
-            if (endpoint.model && endpoint.model !== "auto") {
-              modelIds.add(endpoint.model);
+          if (discoveredModels.length > 0) {
+            for (const modelId of discoveredModels) {
+              if (modelId) modelIds.add(modelId);
+            }
+          } else {
+            for (const endpoint of endpoints) {
+              if (endpoint.model && endpoint.model !== "auto") {
+                modelIds.add(endpoint.model);
+              }
+            }
+
+            if (pluginConfig.onprem?.model_mapping) {
+              for (const localModel of Object.values(pluginConfig.onprem.model_mapping)) {
+                if (localModel) modelIds.add(localModel);
+              }
+            }
+
+            if (modelIds.size === 0) {
+              modelIds.add("auto");
             }
           }
 
-          if (pluginConfig.onprem?.model_mapping) {
-            for (const localModel of Object.values(pluginConfig.onprem.model_mapping)) {
-              if (localModel) modelIds.add(localModel);
-            }
-          }
-
-          if (modelIds.size === 0) {
-            modelIds.add("auto");
-          }
-
-          const models = { ...existingModels };
+          const models: Record<string, { id?: string; name?: string }> = {};
           for (const modelId of modelIds) {
-            if (!models[modelId]) {
-              models[modelId] = { id: modelId, name: modelId };
-            }
+            models[modelId] = existingModels[modelId] ?? { id: modelId, name: modelId };
           }
+          const resolvedModels =
+            Object.keys(models).length > 0 ? models : existingModels;
 
           providerConfig.vllm = {
             ...existing,
@@ -141,11 +149,11 @@ export function createConfigHandler(deps: ConfigHandlerDeps) {
                 ? { apiKey: primaryEndpoint.api_key }
                 : {}),
             },
-            models,
+            models: Object.keys(resolvedModels).length > 0 ? resolvedModels : existing.models,
           };
           log("Registered vLLM provider", {
             url: primaryEndpoint.url,
-            modelCount: Object.keys(models).length,
+            modelCount: Object.keys(resolvedModels).length,
           });
         }
       }
@@ -173,6 +181,18 @@ export function createConfigHandler(deps: ConfigHandlerDeps) {
           models: Object.keys(models).length > 0 ? models : existing.models,
         };
         log("Registered Ollama provider", { url: baseURL });
+      }
+
+      if (localModelsOnly) {
+        const allowedProviders = new Set<string>();
+        if (providerConfig.vllm) allowedProviders.add("vllm");
+        if (providerConfig.ollama) allowedProviders.add("ollama");
+
+        for (const providerId of Object.keys(providerConfig)) {
+          if (!allowedProviders.has(providerId)) {
+            delete providerConfig[providerId];
+          }
+        }
       }
 
       config.provider = providerConfig as typeof config.provider;

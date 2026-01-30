@@ -404,6 +404,8 @@ export const OnPremConfigSchema = z.object({
   ollama: OllamaConfigSchema.optional(),
   model_mapping: ModelMappingSchema.optional(),
   branding: BrandingConfigSchema.optional(),
+  /** When true, only expose local providers/models (vLLM/Ollama) to OpenCode. */
+  local_models_only: z.boolean().optional(),
   disable_internet_features: z.boolean().optional(),
 })
 export const OhMyOpenCodeConfigSchema = z.object({

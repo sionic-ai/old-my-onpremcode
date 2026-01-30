@@ -17,6 +17,7 @@ import {
   createRulesInjectorHook,
   createBackgroundNotificationHook,
   createAutoUpdateCheckerHook,
+  createBrandingToastHook,
   createKeywordDetectorHook,
   createAgentUsageReminderHook,
   createNonInteractiveEnvHook,
@@ -279,9 +280,12 @@ const OhMyOpenCodePlugin: Plugin = async (ctx) => {
   const rulesInjector = isHookEnabled("rules-injector")
     ? createRulesInjectorHook(ctx)
     : null;
+  const brandingToast = isHookEnabled("startup-toast") && pluginConfig.onprem?.branding
+    ? createBrandingToastHook(ctx, { branding: pluginConfig.onprem?.branding })
+    : null;
   const autoUpdateChecker = !isOnPremModeEnabled && isHookEnabled("auto-update-checker")
     ? createAutoUpdateCheckerHook(ctx, {
-        showStartupToast: isHookEnabled("startup-toast"),
+        showStartupToast: isHookEnabled("startup-toast") && !pluginConfig.onprem?.branding,
         isSisyphusEnabled: pluginConfig.sisyphus_agent?.disabled !== true,
         autoUpdate: pluginConfig.auto_update ?? true,
       })
@@ -612,6 +616,7 @@ const OhMyOpenCodePlugin: Plugin = async (ctx) => {
     config: configHandler,
 
     event: async (input) => {
+      await brandingToast?.event(input);
       await autoUpdateChecker?.event(input);
       await claudeCodeHooks.event(input);
       await backgroundNotificationHook?.event(input);

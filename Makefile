@@ -6,6 +6,7 @@ SKIP_BUILD ?= 0
 BUNDLE_NAME ?= oh-my-onpremcode-offline.tgz
 BUNDLE_IMAGE ?= oh-my-onpremcode:latest
 BUN_INSTALL_METHOD ?= curl
+BUN_PATH ?= $$HOME/.local/bin:$$HOME/.bun/bin:$$PATH
 
 # Required environment:
 #   VLLM_BASE_URL=http://vllm:8000/v1 make install
@@ -81,10 +82,10 @@ install:
 	    if [ -d node_modules ]; then \
 	      echo "Using existing node_modules (offline)"; \
 	    else \
-	      bun install --offline; \
+	      PATH="$(BUN_PATH)" bun install --offline; \
 	    fi; \
 	  else \
-	    bun install; \
+	    PATH="$(BUN_PATH)" bun install; \
 	  fi; \
 	fi
 	@if [ "$(SKIP_BUILD)" = "1" ]; then \
@@ -93,18 +94,18 @@ install:
 	  if [ "$(OFFLINE)" = "1" ] && [ -d dist ]; then \
 	    echo "Using existing dist (offline)"; \
 	  else \
-	    bun run build; \
+	    PATH="$(BUN_PATH)" bun run build; \
 	  fi; \
 	fi
 	VLLM_BASE_URL="$(VLLM_BASE_URL)" \
 	VLLM_MODEL="$(VLLM_MODEL)" \
 	VLLM_API_KEY="$(VLLM_API_KEY)" \
 	OPENCODE_CONFIG_DIR="$(OPENCODE_CONFIG_DIR)" \
-	bun run script/install-local.mjs
+	PATH="$(BUN_PATH)" bun run script/install-local.mjs
 
 bundle-offline:
-	bun install
-	bun run build
+	PATH="$(BUN_PATH)" bun install
+	PATH="$(BUN_PATH)" bun run build
 	tar --exclude .git --exclude .opencode --exclude .sisyphus --exclude $(BUNDLE_NAME) -czf $(BUNDLE_NAME) .
 
 docker-build:

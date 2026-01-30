@@ -2964,6 +2964,9 @@
             }
           }
         },
+        "local_models_only": {
+          "type": "boolean"
+        },
         "disable_internet_features": {
           "type": "boolean"
         }

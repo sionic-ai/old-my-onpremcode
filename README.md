@@ -81,6 +81,7 @@ Notes:
 - Set `BUN_INSTALL=0` to skip installing Bun automatically (air-gapped/offline).
 - Set `BUN_INSTALL_METHOD=apt` or `BUN_APT=1` to install Bun via `apt-get` when online.
 - If you use snap-packaged Bun, `make install` will prefer `SNAP_REAL_HOME` so configs land in your real home directory.
+- If Bun was installed via the curl installer, open a new shell or run `source ~/.bashrc` (or `export PATH="$HOME/.bun/bin:$PATH"`) to use `bun` in your current session.
 
 #### Environment Variables
 
@@ -160,6 +161,7 @@ Create `~/.config/opencode/oh-my-onpremcode.json`:
   "$schema": "https://raw.githubusercontent.com/sionic-ai/oh-my-onpremcode/master/assets/oh-my-onpremcode.schema.json",
   "onprem": {
     "mode": "onprem",
+    "local_models_only": true,
     "vllm": {
       "endpoints": [
         {
@@ -202,6 +204,7 @@ Connect to vLLM instances serving OpenAI-compatible API:
 {
   "onprem": {
     "mode": "onprem",
+    "local_models_only": true,
     "vllm": {
       "endpoints": [
         {
@@ -239,6 +242,7 @@ OpenRouter provides an OpenAI-compatible API. You can point the vLLM endpoint to
 {
   "onprem": {
     "mode": "onprem",
+    "local_models_only": true,
     "vllm": {
       "endpoints": [
         {
@@ -315,6 +319,19 @@ Map cloud model identifiers to your local models:
 
 This allows existing agent configurations to work seamlessly with your local models.
 
+### Local Models Only (vLLM/Ollama)
+
+When enabled, only local providers (vLLM/Ollama) and their currently available models are exposed to OpenCode (e.g., `/models` shows vLLM models only). This is useful for strict on-prem deployments.
+
+```json
+{
+  "onprem": {
+    "mode": "onprem",
+    "local_models_only": true
+  }
+}
+```
+
 ### Custom Branding
 
 Display your company branding in the terminal:
@@ -339,6 +356,23 @@ Display your company branding in the terminal:
 | `primary_color` | Hex color for UI elements |
 | `logo_ascii` | ASCII art logo for terminal |
 | `logo_path` | Path to logo file |
+
+Notes:
+- Branding is shown as a startup toast. OpenCode's main TUI banner is not replaceable from plugins.
+
+#### Hana TI (Emoji + ASCII) Example
+
+```json
+{
+  "onprem": {
+    "branding": {
+      "company_name": "Hana TI",
+      "logo_ascii": "   🔴\n🟢🟢🟢🟢🟢🟢🟢\n     🟢\n\nH H  A  N  N  A   TTTTT  III\nH H A A NN N A A    T     I\nHHH AAA N NN AAA    T     I\nH H A A N  N A A    T     I\nH H A A N  N A A    T    III",
+      "welcome_message": "하나로 연결된 모두의 금융을 기술로 실현하는 하나금융TI."
+    }
+  }
+}
+```
 
 ---
 
@@ -458,7 +492,7 @@ Override agent models to use your local endpoints:
       "welcome_message": "AI-Powered Development Environment",
       "primary_color": "#0066CC"
     },
-    
+    "local_models_only": true,
     "disable_internet_features": true
   },
   

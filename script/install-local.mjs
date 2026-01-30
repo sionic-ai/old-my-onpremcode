@@ -63,6 +63,41 @@ function mergePreserveExisting(target, source) {
   return target;
 }
 
+function normalizeVllmEndpoints(config, endpoint, hasApiKey) {
+  if (!config.onprem) config.onprem = {};
+  if (!config.onprem.vllm) config.onprem.vllm = {};
+
+  const existingEndpoints = Array.isArray(config.onprem.vllm.endpoints)
+    ? config.onprem.vllm.endpoints
+    : [];
+
+  if (existingEndpoints.length === 0) {
+    config.onprem.vllm.endpoints = [endpoint];
+    return;
+  }
+
+  const [first, ...rest] = existingEndpoints;
+  const updatedFirst = {
+    ...first,
+    url: endpoint.url,
+    model: endpoint.model,
+    temperature: endpoint.temperature,
+  };
+
+  if (endpoint.api_key) {
+    updatedFirst.api_key = endpoint.api_key;
+  } else if (hasApiKey && "api_key" in updatedFirst) {
+    delete updatedFirst.api_key;
+  }
+
+  // Remove the old default max_tokens=512 unless user explicitly set it
+  if (updatedFirst.max_tokens === 512) {
+    delete updatedFirst.max_tokens;
+  }
+
+  config.onprem.vllm.endpoints = [updatedFirst, ...rest];
+}
+
 const configDir = resolveConfigDir();
 mkdirSync(configDir, { recursive: true });
 
@@ -100,7 +135,6 @@ if (missing.length > 0) {
 const endpoint = {
   url: vllmBaseUrl,
   model: vllmModel,
-  max_tokens: 512,
   temperature: 0.2,
 };
 if (vllmKey) {
@@ -110,6 +144,7 @@ if (vllmKey) {
 const defaults = {
   onprem: {
     mode: "onprem",
+    local_models_only: true,
     vllm: {
       endpoints: [endpoint],
     },
@@ -122,6 +157,7 @@ const defaults = {
 };
 
 const merged = mergePreserveExisting(structuredClone(defaults), existingOnprem);
+normalizeVllmEndpoints(merged, endpoint, Boolean(vllmKey));
 writeJsonFile(onpremPath, merged);
 
 if (!vllmKey) {
