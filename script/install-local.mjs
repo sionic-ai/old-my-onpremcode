@@ -161,9 +161,12 @@ if [[ "\${OPENCODE_BANNER_NO_TMUX}" == "1" ]]; then
   exec "\${OPENCODE_REAL_BIN}" "$@"
 fi
 
-  if command -v tmux >/dev/null 2>&1 && [[ -z "\${TMUX:-}" ]]; then
-    session="opencode-banner-$$"
-    signal="opencode-exit-\${session}"
+  if command -v tmux >/dev/null 2>&1; then
+    signal="opencode-exit-$$"
+    if [[ -z "\${TMUX:-}" ]]; then
+      session="opencode-banner-$$"
+      signal="opencode-exit-\${session}"
+    fi
     tmpfile="$(mktemp)"
     printf "%s\\n" "\${banner}" > "\${tmpfile}"
     content_lines="$(printf "%s\\n" "\${banner}" | wc -l | tr -d ' ')"
@@ -191,7 +194,6 @@ fi
     cmd=( "\${OPENCODE_REAL_BIN}" "$@" )
     printf -v opencode_cmd '%q ' "\${cmd[@]}"
 
-    opencode_pane=$(tmux new-session -d -P -F "#{pane_id}" -s "\${session}" "bash -lc '\${opencode_cmd}; tmux wait-for -S \${signal}'")
     export BANNER_FILE="\${tmpfile}"
     export SIGNAL="\${signal}"
     export BANNER_CENTER="\${OPENCODE_BANNER_CENTER:-1}"
@@ -221,15 +223,30 @@ done < "\${BANNER_FILE}"
 tmux wait-for "\${SIGNAL}"
 BANNER_SCRIPT
     chmod +x "\${banner_script}"
-    banner_pane=$(tmux split-window -v -b -P -F "#{pane_id}" -t "\${session}" -l "\${banner_lines}" "bash -lc '\${banner_script}'")
-    tmux set-option -t "\${session}" status off >/dev/null
-    tmux set-option -t "\${session}" pane-border-status off >/dev/null
-    tmux set-option -t "\${session}" mouse off >/dev/null
-    tmux set-window-option -t "\${session}" synchronize-panes off >/dev/null
-    tmux select-pane -t "\${opencode_pane}" >/dev/null
-    tmux attach -t "\${session}"
-    rm -f "\${tmpfile}" "\${banner_script}"
-    exit 0
+    if [[ -z "\${TMUX:-}" ]]; then
+      opencode_pane=$(tmux new-session -d -P -F "#{pane_id}" -s "\${session}" "bash -lc '\${opencode_cmd}; tmux wait-for -S \${signal}'")
+      banner_pane=$(tmux split-window -v -b -P -F "#{pane_id}" -t "\${session}" -l "\${banner_lines}" "bash -lc '\${banner_script}'")
+      tmux set-option -t "\${session}" status off >/dev/null
+      tmux set-option -t "\${session}" pane-border-status off >/dev/null
+      tmux set-option -t "\${session}" mouse off >/dev/null
+      tmux set-window-option -t "\${session}" synchronize-panes off >/dev/null
+      tmux select-pane -t "\${opencode_pane}" >/dev/null
+      tmux attach -t "\${session}"
+      rm -f "\${tmpfile}" "\${banner_script}"
+      exit 0
+    fi
+
+    if [[ "\${OPENCODE_BANNER_IN_TMUX:-1}" != "0" ]]; then
+      current_pane=$(tmux display-message -p "#{pane_id}")
+      banner_pane=$(tmux split-window -v -b -P -F "#{pane_id}" -l "\${banner_lines}" "bash -lc '\${banner_script}'")
+      tmux select-pane -t "\${current_pane}" >/dev/null
+      "\${OPENCODE_REAL_BIN}" "$@"
+      code=$?
+      tmux wait-for -S "\${signal}" 2>/dev/null || true
+      tmux kill-pane -t "\${banner_pane}" 2>/dev/null || true
+      rm -f "\${tmpfile}" "\${banner_script}"
+      exit $code
+    fi
   fi
 
 exec "\${OPENCODE_REAL_BIN}" "$@"

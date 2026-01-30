@@ -105,6 +105,7 @@ Notes:
 | `OPENCODE_WRAPPER_PATH` | no | Where to install the wrapper (default: `~/.local/bin/opencode`) |
 | `OPENCODE_BANNER_TEXT` | no | Inline banner text (overrides branding logo text) |
 | `OPENCODE_BANNER_NO_TMUX` | no | Set `1` to run without tmux (prints banner once, then exec) |
+| `OPENCODE_BANNER_IN_TMUX` | no | Set `0` to disable banner when already inside tmux (default: enabled) |
 | `OPENCODE_BANNER_LINES` | no | Force banner pane height (lines) |
 | `OPENCODE_MIN_LINES` | no | Minimum lines to keep for OpenCode pane (default: 6) |
 | `OPENCODE_BANNER_CENTER` | no | Set `0` to disable center alignment (default: centered) |
