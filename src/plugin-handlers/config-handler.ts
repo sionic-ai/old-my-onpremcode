@@ -231,11 +231,35 @@ export function createConfigHandler(deps: ConfigHandlerDeps) {
     // config.model represents the currently active model in OpenCode (including UI selection)
     // Pass it as uiSelectedModel so it takes highest priority in model resolution
     const currentModel = config.model as string | undefined;
+    const getOnPremSystemDefaultModel = (): string | undefined => {
+      if (!isOnPremMode) return undefined;
+
+      const vllmEndpoints = pluginConfig.onprem?.vllm?.endpoints ?? [];
+      const vllmModelFromEndpoints = vllmEndpoints.find((e) => e.model && e.model !== "auto")?.model;
+      const vllmModelFromMapping = pluginConfig.onprem?.model_mapping
+        ? Object.values(pluginConfig.onprem.model_mapping)[0]
+        : undefined;
+      const hasVllm = inferenceManager?.getVllmClient();
+
+      if (hasVllm) {
+        const vllmModel = vllmModelFromEndpoints ?? vllmModelFromMapping;
+        if (vllmModel) return `vllm/${vllmModel}`;
+        if (vllmEndpoints.length > 0) return "vllm/auto";
+      }
+
+      const hasOllama = inferenceManager?.getOllamaClient();
+      if (hasOllama) {
+        const ollamaModel = pluginConfig.onprem?.ollama?.models?.[0];
+        if (ollamaModel) return `ollama/${ollamaModel}`;
+      }
+
+      return undefined;
+    };
     const builtinAgents = await createBuiltinAgents(
       migratedDisabledAgents,
       pluginConfig.agents,
       ctx.directory,
-      undefined, // systemDefaultModel - let fallback chain handle this
+      getOnPremSystemDefaultModel(), // ensure onprem agents resolve without provider cache
       pluginConfig.categories,
       pluginConfig.git_master,
       allDiscoveredSkills,
