@@ -38,6 +38,7 @@
 - [Configuration](#configuration)
   - [Deployment Modes](#deployment-modes)
   - [vLLM Configuration](#vllm-configuration)
+  - [OpenRouter (OpenAI-Compatible) Example](#openrouter-openai-compatible-example)
   - [Ollama Configuration](#ollama-configuration)
   - [Model Mapping](#model-mapping)
   - [Custom Branding](#custom-branding)
@@ -87,6 +88,12 @@ Create `~/.config/opencode/oh-my-onpremcode.json`:
 }
 ```
 
+### Run
+
+```bash
+opencode run "Say OK" -m vllm/z-ai/glm-4.7-flash
+```
+
 ---
 
 ## Configuration
@@ -134,6 +141,38 @@ Connect to vLLM instances serving OpenAI-compatible API:
 | `api_key` | string | Optional API key for authentication |
 | `max_tokens` | number | Maximum tokens for completion |
 | `temperature` | number | Sampling temperature (0-2) |
+
+#### OpenRouter (OpenAI-Compatible) Example
+
+OpenRouter provides an OpenAI-compatible API. You can point the vLLM endpoint to the OpenRouter base URL:
+
+```json
+{
+  "onprem": {
+    "mode": "onprem",
+    "vllm": {
+      "endpoints": [
+        {
+          "url": "https://openrouter.ai/api/v1",
+          "model": "z-ai/glm-4.7-flash",
+          "api_key": "YOUR_OPENROUTER_API_KEY",
+          "max_tokens": 512,
+          "temperature": 0.2
+        }
+      ]
+    },
+    "model_mapping": {
+      "anthropic/claude-opus-4-5": "z-ai/glm-4.7-flash",
+      "anthropic/claude-sonnet-4-5": "z-ai/glm-4.7-flash",
+      "openai/gpt-5.2-codex": "z-ai/glm-4.7-flash"
+    }
+  }
+}
+```
+
+Notes:
+- For `z-ai/glm-4.7-flash`, use `max_tokens` >= 512 to avoid empty content.
+- On-prem mode disables internet-dependent MCPs; OpenRouter still works as an inference endpoint.
 
 #### Kubernetes Auto-Discovery
 

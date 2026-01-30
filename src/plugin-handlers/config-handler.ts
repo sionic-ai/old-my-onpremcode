@@ -91,7 +91,11 @@ export function createConfigHandler(deps: ConfigHandlerDeps) {
     if (isOnPremMode && inferenceManager) {
       type DynamicProviderConfig = Record<
         string,
-        { api?: string; url?: string; apiKey?: string }
+        {
+          api?: string;
+          options?: { apiKey?: string; baseURL?: string };
+          models?: Record<string, { id?: string; name?: string }>;
+        }
       >;
       const providerConfig = (config.provider ?? {}) as DynamicProviderConfig;
 
@@ -100,24 +104,75 @@ export function createConfigHandler(deps: ConfigHandlerDeps) {
         const endpoints = vllmClient.getEndpoints();
         if (endpoints.length > 0) {
           const primaryEndpoint = endpoints[0];
+          const existing = providerConfig.vllm ?? {};
+          const existingModels = existing.models ?? {};
+          const modelIds = new Set<string>();
+
+          for (const endpoint of endpoints) {
+            if (endpoint.model && endpoint.model !== "auto") {
+              modelIds.add(endpoint.model);
+            }
+          }
+
+          if (pluginConfig.onprem?.model_mapping) {
+            for (const localModel of Object.values(pluginConfig.onprem.model_mapping)) {
+              if (localModel) modelIds.add(localModel);
+            }
+          }
+
+          if (modelIds.size === 0) {
+            modelIds.add("auto");
+          }
+
+          const models = { ...existingModels };
+          for (const modelId of modelIds) {
+            if (!models[modelId]) {
+              models[modelId] = { id: modelId, name: modelId };
+            }
+          }
+
           providerConfig.vllm = {
+            ...existing,
             api: "openai",
-            url: primaryEndpoint.url,
-            ...(primaryEndpoint.api_key
-              ? { apiKey: primaryEndpoint.api_key }
-              : {}),
+            options: {
+              ...(existing.options ?? {}),
+              baseURL: primaryEndpoint.url,
+              ...(primaryEndpoint.api_key
+                ? { apiKey: primaryEndpoint.api_key }
+                : {}),
+            },
+            models,
           };
-          log("Registered vLLM provider", { url: primaryEndpoint.url });
+          log("Registered vLLM provider", {
+            url: primaryEndpoint.url,
+            modelCount: Object.keys(models).length,
+          });
         }
       }
 
       const ollamaClient = inferenceManager.getOllamaClient();
       if (ollamaClient) {
+        const existing = providerConfig.ollama ?? {};
+        const baseURL = `http://${pluginConfig.onprem?.ollama?.host ?? "localhost"}:${pluginConfig.onprem?.ollama?.port ?? 11434}`;
+        const models = { ...(existing.models ?? {}) };
+        const configuredModels = pluginConfig.onprem?.ollama?.models ?? [];
+
+        for (const modelId of configuredModels) {
+          if (!models[modelId]) {
+            models[modelId] = { id: modelId, name: modelId };
+          }
+        }
+
         providerConfig.ollama = {
+          ...existing,
           api: "ollama",
-          url: `http://${pluginConfig.onprem?.ollama?.host ?? "localhost"}:${pluginConfig.onprem?.ollama?.port ?? 11434}`,
+          options: {
+            ...(existing.options ?? {}),
+            baseURL,
+          },
+          models: Object.keys(models).length > 0 ? models : existing.models,
         };
-        log("Registered Ollama provider");
+        log("Registered Ollama provider", { url: baseURL });
       }
 
       config.provider = providerConfig as typeof config.provider;
