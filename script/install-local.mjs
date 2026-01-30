@@ -191,36 +191,43 @@ fi
     printf -v opencode_cmd '%q ' "\${cmd[@]}"
 
     opencode_pane=$(tmux new-session -d -P -F "#{pane_id}" -s "\${session}" "bash -lc '\${opencode_cmd}; tmux wait-for -S \${signal}'")
-    banner_pane=$(tmux split-window -v -b -P -F "#{pane_id}" -t "\${session}" -l "\${banner_lines}" "bash -lc '
-      stty -echo
-      clear
-      pane_lines=\\$(tput lines 2>/dev/null || echo 20)
-      pane_cols=\\$(tput cols 2>/dev/null || echo 80)
-      content_lines=\\$(cat \"\${tmpfile}\" | wc -l | tr -d \" \")
-      if [[ -z \"\${content_lines}\" || \"\${content_lines}\" -lt 1 ]]; then content_lines=1; fi
-      pad_top=\\$(( (pane_lines - content_lines) / 2 ))
-      if [[ \"\${pad_top}\" -lt 0 ]]; then pad_top=0; fi
-      if [[ \"\${OPENCODE_BANNER_CENTER:-1}\" != \"0\" ]]; then
-        maxw=\\$(cat \"\${tmpfile}\" | awk \"{ if (length>max) max=length } END { print max }\")
-        if [[ -z \"\${maxw}\" ]]; then maxw=0; fi
-        pad_left=\\$(( (pane_cols - maxw) / 2 ))
-        if [[ \"\${pad_left}\" -lt 0 ]]; then pad_left=0; fi
-      else
-        pad_left=0
-      fi
-      for ((i=0; i<pad_top; i++)); do printf \"\\n\"; done
-      while IFS= read -r line; do
-        printf \"%*s%s\\n\" \"\${pad_left}\" \"\" \"\${line}\"
-      done < \"\${tmpfile}\"
-      tmux wait-for \${signal}
-    '")
+    export BANNER_FILE="\${tmpfile}"
+    export SIGNAL="\${signal}"
+    export BANNER_CENTER="\${OPENCODE_BANNER_CENTER:-1}"
+    banner_script="$(mktemp)"
+    cat > "\${banner_script}" <<'BANNER_SCRIPT'
+set -e
+stty -echo
+clear
+pane_lines=$(tput lines 2>/dev/null || echo 20)
+pane_cols=$(tput cols 2>/dev/null || echo 80)
+content_lines=$(cat "${BANNER_FILE}" | wc -l | tr -d " ")
+if [[ -z "${content_lines}" || "${content_lines}" -lt 1 ]]; then content_lines=1; fi
+pad_top=$(( (pane_lines - content_lines) / 2 ))
+if [[ "${pad_top}" -lt 0 ]]; then pad_top=0; fi
+if [[ "${BANNER_CENTER:-1}" != "0" ]]; then
+  maxw=$(cat "${BANNER_FILE}" | awk "{ if (length>max) max=length } END { print max }")
+  if [[ -z "${maxw}" ]]; then maxw=0; fi
+  pad_left=$(( (pane_cols - maxw) / 2 ))
+  if [[ "${pad_left}" -lt 0 ]]; then pad_left=0; fi
+else
+  pad_left=0
+fi
+for ((i=0; i<pad_top; i++)); do printf "\n"; done
+while IFS= read -r line; do
+  printf "%*s%s\n" "${pad_left}" "" "${line}"
+done < "${BANNER_FILE}"
+tmux wait-for "${SIGNAL}"
+BANNER_SCRIPT
+    chmod +x "\${banner_script}"
+    banner_pane=$(tmux split-window -v -b -P -F "#{pane_id}" -t "\${session}" -l "\${banner_lines}" "bash -lc '\${banner_script}'")
     tmux set-option -t "\${session}" status off >/dev/null
     tmux set-option -t "\${session}" pane-border-status off >/dev/null
     tmux set-option -t "\${session}" mouse off >/dev/null
     tmux set-window-option -t "\${session}" synchronize-panes off >/dev/null
     tmux select-pane -t "\${opencode_pane}" >/dev/null
     tmux attach -t "\${session}"
-    rm -f "\${tmpfile}"
+    rm -f "\${tmpfile}" "\${banner_script}"
     exit 0
   fi
 
