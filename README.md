@@ -106,7 +106,7 @@ Notes:
 | `OPENCODE_BANNER_TEXT` | no | Inline banner text (overrides branding logo text) |
 | `OPENCODE_BANNER_NO_TMUX` | no | Set `1` to run without tmux (prints banner once, then exec) |
 | `OPENCODE_BANNER_LINES` | no | Force banner pane height (lines) |
-| `OPENCODE_MIN_LINES` | no | Minimum lines to keep for OpenCode pane (default: 12) |
+| `OPENCODE_MIN_LINES` | no | Minimum lines to keep for OpenCode pane (default: 6) |
 | `OPENCODE_BANNER_CENTER` | no | Set `0` to disable center alignment (default: centered) |
 | `OFFLINE` | no | Set `1` to skip network install steps and prefer local artifacts |
 | `BUN_INSTALL` | no | Set `0` to skip auto-installing Bun |
@@ -392,7 +392,7 @@ Display your company branding in the terminal:
 
 Notes:
 - Branding is shown as a startup toast. `banner_overlay` repeatedly shows a toast to visually cover the OpenCode header (best-effort overlay).
-- For a true header replacement, the install script can wrap `opencode` and run it inside a tmux split so the Hana TI banner is always visible. This requires `tmux` on the host.
+- For a true header replacement, the install script wraps `opencode` and runs it inside a tmux split. The banner takes most of the screen and the OpenCode pane is kept minimal so the OpenCode logo doesn't appear. This requires `tmux` on the host.
 - The wrapper uses the Hana TI ASCII banner by default; override with `OPENCODE_BANNER_TEXT` or set your own `branding.logo_ascii`.
 
 #### Hana TI (Emoji + ASCII) Example

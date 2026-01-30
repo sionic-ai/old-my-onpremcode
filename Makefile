@@ -72,6 +72,48 @@ install:
 	      else \
 	        echo "tmux not found. Install tmux or set OPENCODE_BANNER_WRAPPER=0."; \
 	      fi; \
+	    elif command -v dnf >/dev/null 2>&1; then \
+	      if [ "$$(id -u)" -eq 0 ]; then \
+	        dnf install -y tmux; \
+	      elif command -v sudo >/dev/null 2>&1; then \
+	        sudo dnf install -y tmux; \
+	      else \
+	        echo "tmux not found. Install tmux or set OPENCODE_BANNER_WRAPPER=0."; \
+	      fi; \
+	    elif command -v yum >/dev/null 2>&1; then \
+	      if [ "$$(id -u)" -eq 0 ]; then \
+	        yum install -y tmux; \
+	      elif command -v sudo >/dev/null 2>&1; then \
+	        sudo yum install -y tmux; \
+	      else \
+	        echo "tmux not found. Install tmux or set OPENCODE_BANNER_WRAPPER=0."; \
+	      fi; \
+	    elif command -v apk >/dev/null 2>&1; then \
+	      if [ "$$(id -u)" -eq 0 ]; then \
+	        apk add --no-cache tmux; \
+	      elif command -v sudo >/dev/null 2>&1; then \
+	        sudo apk add --no-cache tmux; \
+	      else \
+	        echo "tmux not found. Install tmux or set OPENCODE_BANNER_WRAPPER=0."; \
+	      fi; \
+	    elif command -v pacman >/dev/null 2>&1; then \
+	      if [ "$$(id -u)" -eq 0 ]; then \
+	        pacman -Sy --noconfirm tmux; \
+	      elif command -v sudo >/dev/null 2>&1; then \
+	        sudo pacman -Sy --noconfirm tmux; \
+	      else \
+	        echo "tmux not found. Install tmux or set OPENCODE_BANNER_WRAPPER=0."; \
+	      fi; \
+	    elif command -v zypper >/dev/null 2>&1; then \
+	      if [ "$$(id -u)" -eq 0 ]; then \
+	        zypper -n install tmux; \
+	      elif command -v sudo >/dev/null 2>&1; then \
+	        sudo zypper -n install tmux; \
+	      else \
+	        echo "tmux not found. Install tmux or set OPENCODE_BANNER_WRAPPER=0."; \
+	      fi; \
+	    elif command -v brew >/dev/null 2>&1; then \
+	      brew install tmux; \
 	    else \
 	      echo "tmux not found. Install tmux or set OPENCODE_BANNER_WRAPPER=0."; \
 	    fi; \

@@ -171,12 +171,13 @@ fi
       content_lines=5
     fi
     total_lines="$(tput lines 2>/dev/null || echo 40)"
-    default_banner_lines=$((total_lines * 3 / 5))
+    min_opencode_lines="\${OPENCODE_MIN_LINES:-6}"
+    default_banner_lines=$((total_lines - min_opencode_lines))
+    if [[ "\${default_banner_lines}" -lt 0 ]]; then default_banner_lines=0; fi
     if [[ "\${default_banner_lines}" -lt "\${content_lines}" ]]; then
       default_banner_lines=$((content_lines + 2))
     fi
     banner_lines="\${OPENCODE_BANNER_LINES:-\${default_banner_lines}}"
-    min_opencode_lines="\${OPENCODE_MIN_LINES:-12}"
     if [[ "\${total_lines}" -gt "\${min_opencode_lines}" ]]; then
       max_banner=$((total_lines - min_opencode_lines))
       if [[ "\${banner_lines}" -gt "\${max_banner}" ]]; then
