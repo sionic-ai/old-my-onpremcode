@@ -78,6 +78,7 @@ Notes:
 - `VLLM_API_KEY` is optional.
 - Set `OPENCODE_CONFIG_DIR=/custom/dir` to target a non-default config path.
 - Set `OPENCODE_INSTALL=0` to skip installing OpenCode automatically (air-gapped/offline).
+- Set `OPENCODE_VERSION=x.y.z` to pin a specific OpenCode version (online install only).
 - By default, auth plugins are removed from OpenCode config to avoid cookie auth warnings. Set `OPENCODE_KEEP_AUTH_PLUGINS=1` to keep them.
 - If `onprem.branding` is set, `make install` also installs a small opencode wrapper that shows the Hana TI banner above the TUI using tmux. Disable with `OPENCODE_BANNER_WRAPPER=0`.
 - By default, the wrapper replaces your `opencode` binary and moves the original to `opencode.real`. You can override the wrapper location with `OPENCODE_WRAPPER_PATH`.
@@ -97,6 +98,7 @@ Notes:
 | `OPENCODE_CONFIG_DIR` | no | Override config dir (default: `~/.config/opencode`) |
 | `OPENCODE_INSTALL` | no | Set `0` to skip auto-installing OpenCode |
 | `OPENCODE_BIN_PATH` | no | Path to a local OpenCode binary (used when offline) |
+| `OPENCODE_VERSION` | no | Pin OpenCode version when installing online |
 | `OPENCODE_KEEP_AUTH_PLUGINS` | no | Set `1` to keep auth plugins in OpenCode config |
 | `OPENCODE_BANNER_WRAPPER` | no | Set `0` to skip installing the Hana TI banner wrapper |
 | `OPENCODE_REAL_BIN` | no | Explicit path to the real opencode binary for the wrapper |
@@ -123,6 +125,7 @@ make bundle-offline
 ```
 
 This generates `oh-my-onpremcode-offline.tgz` including `node_modules` and `dist/`.
+If you set `OPENCODE_BIN_PATH` and/or `BUN_BIN_PATH`, those binaries are bundled into `.offline/bin/`.
 
 2) Copy the bundle + OpenCode binary to the air-gapped host.
 
@@ -143,6 +146,20 @@ make install
 Notes:
 - `OFFLINE=1` skips network installs and uses existing `node_modules`/`dist`.
 - If `opencode` is already on PATH, you can omit `OPENCODE_BIN_PATH`.
+- If `.offline/bin/opencode` or `.offline/bin/bun` exist (from `bundle-offline`), `make install` will use them automatically.
+
+#### Pin OpenCode Version (Online)
+
+If you want a fixed OpenCode version on connected hosts:
+
+```bash
+OPENCODE_VERSION=1.1.45 \
+VLLM_BASE_URL=http://vllm:8000/v1 \
+VLLM_MODEL=meta-llama/Llama-3.1-70B-Instruct \
+make install
+```
+
+This uses the official install script with a pinned `VERSION`. For air-gapped installs, bundle a specific `opencode` binary and provide it via `OPENCODE_BIN_PATH` or `.offline/bin/opencode`.
 
 #### Docker Image
 

@@ -14,6 +14,7 @@ BUN_PATH ?= $$HOME/.local/bin:$$HOME/.bun/bin:$$PATH
 # Optional:
 #   VLLM_API_KEY=... make install
 #   OPENCODE_BIN_PATH=/path/to/opencode make install
+#   OPENCODE_VERSION=1.1.45 make install
 #   OPENCODE_INSTALL=0 make install
 #   OFFLINE=1 make install
 #   BUN_BIN_PATH=/path/to/bun make install
@@ -29,6 +30,10 @@ install:
 	      mkdir -p "$$HOME/.local/bin"; \
 	      ln -sf "$(BUN_BIN_PATH)" "$$HOME/.local/bin/bun"; \
 	      echo "Installed bun from BUN_BIN_PATH into $$HOME/.local/bin"; \
+	    elif [ -x ".offline/bin/bun" ]; then \
+	      mkdir -p "$$HOME/.local/bin"; \
+	      ln -sf "$$(pwd)/.offline/bin/bun" "$$HOME/.local/bin/bun"; \
+	      echo "Installed bun from .offline/bin/bun into $$HOME/.local/bin"; \
 	    else \
 	      echo "bun not found. Set BUN_BIN_PATH or install manually."; \
 	      exit 1; \
@@ -78,6 +83,10 @@ install:
 	      mkdir -p "$$HOME/.local/bin"; \
 	      ln -sf "$(OPENCODE_BIN_PATH)" "$$HOME/.local/bin/opencode"; \
 	      echo "Installed opencode from OPENCODE_BIN_PATH into $$HOME/.local/bin"; \
+	    elif [ -x ".offline/bin/opencode" ]; then \
+	      mkdir -p "$$HOME/.local/bin"; \
+	      ln -sf "$$(pwd)/.offline/bin/opencode" "$$HOME/.local/bin/opencode"; \
+	      echo "Installed opencode from .offline/bin/opencode into $$HOME/.local/bin"; \
 	    else \
 	      echo "opencode not found. Set OPENCODE_BIN_PATH or install manually."; \
 	    fi; \
@@ -86,7 +95,11 @@ install:
 	  if [ "$(OPENCODE_INSTALL)" != "0" ]; then \
 	    if ! command -v opencode >/dev/null 2>&1; then \
 	      echo "opencode not found. Installing..."; \
-	      curl -fsSL https://opencode.ai/install | bash; \
+	      if [ -n "$(OPENCODE_VERSION)" ]; then \
+	        curl -fsSL https://raw.githubusercontent.com/opencode-ai/opencode/refs/heads/main/install | VERSION="$(OPENCODE_VERSION)" bash; \
+	      else \
+	        curl -fsSL https://opencode.ai/install | bash; \
+	      fi; \
 	    fi; \
 	  fi; \
 	fi
@@ -121,7 +134,18 @@ install:
 bundle-offline:
 	PATH="$(BUN_PATH)" bun install
 	PATH="$(BUN_PATH)" bun run build
+	@rm -rf .offline
+	@mkdir -p .offline/bin
+	@if [ -n "$(OPENCODE_BIN_PATH)" ] && [ -x "$(OPENCODE_BIN_PATH)" ]; then \
+	  cp "$(OPENCODE_BIN_PATH)" .offline/bin/opencode; \
+	  echo "Bundled opencode from OPENCODE_BIN_PATH"; \
+	fi
+	@if [ -n "$(BUN_BIN_PATH)" ] && [ -x "$(BUN_BIN_PATH)" ]; then \
+	  cp "$(BUN_BIN_PATH)" .offline/bin/bun; \
+	  echo "Bundled bun from BUN_BIN_PATH"; \
+	fi
 	tar --exclude .git --exclude .opencode --exclude .sisyphus --exclude $(BUNDLE_NAME) -czf $(BUNDLE_NAME) .
+	@rm -rf .offline
 
 docker-build:
 	docker build -t $(BUNDLE_IMAGE) .
