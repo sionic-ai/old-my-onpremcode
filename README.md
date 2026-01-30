@@ -79,6 +79,8 @@ Notes:
 - Set `OPENCODE_CONFIG_DIR=/custom/dir` to target a non-default config path.
 - Set `OPENCODE_INSTALL=0` to skip installing OpenCode automatically (air-gapped/offline).
 - By default, auth plugins are removed from OpenCode config to avoid cookie auth warnings. Set `OPENCODE_KEEP_AUTH_PLUGINS=1` to keep them.
+- If `onprem.branding` is set, `make install` also installs a small opencode wrapper that shows the Hana TI banner above the TUI using tmux. Disable with `OPENCODE_BANNER_WRAPPER=0`.
+- By default, the wrapper replaces your `opencode` binary and moves the original to `opencode.real`. You can override the wrapper location with `OPENCODE_WRAPPER_PATH`.
 - Set `BUN_INSTALL=0` to skip installing Bun automatically (air-gapped/offline).
 - Set `BUN_INSTALL_METHOD=apt` or `BUN_APT=1` to install Bun via `apt-get` when online.
 - If you use snap-packaged Bun, `make install` will prefer `SNAP_REAL_HOME` so configs land in your real home directory.
@@ -95,6 +97,11 @@ Notes:
 | `OPENCODE_INSTALL` | no | Set `0` to skip auto-installing OpenCode |
 | `OPENCODE_BIN_PATH` | no | Path to a local OpenCode binary (used when offline) |
 | `OPENCODE_KEEP_AUTH_PLUGINS` | no | Set `1` to keep auth plugins in OpenCode config |
+| `OPENCODE_BANNER_WRAPPER` | no | Set `0` to skip installing the Hana TI banner wrapper |
+| `OPENCODE_REAL_BIN` | no | Explicit path to the real opencode binary for the wrapper |
+| `OPENCODE_WRAPPER_PATH` | no | Where to install the wrapper (default: `~/.local/bin/opencode`) |
+| `OPENCODE_BANNER_TEXT` | no | Inline banner text (overrides branding logo text) |
+| `OPENCODE_BANNER_NO_TMUX` | no | Set `1` to run without tmux (prints banner once, then exec) |
 | `OFFLINE` | no | Set `1` to skip network install steps and prefer local artifacts |
 | `BUN_INSTALL` | no | Set `0` to skip auto-installing Bun |
 | `BUN_BIN_PATH` | no | Path to a local Bun binary (used when offline) |
@@ -364,6 +371,8 @@ Display your company branding in the terminal:
 
 Notes:
 - Branding is shown as a startup toast. `banner_overlay` repeatedly shows a toast to visually cover the OpenCode header (best-effort overlay).
+- For a true header replacement, the install script can wrap `opencode` and run it inside a tmux split so the Hana TI banner is always visible. This requires `tmux` on the host.
+- The wrapper uses the Hana TI ASCII banner by default; override with `OPENCODE_BANNER_TEXT` or set your own `branding.logo_ascii`.
 
 #### Hana TI (Emoji + ASCII) Example
 

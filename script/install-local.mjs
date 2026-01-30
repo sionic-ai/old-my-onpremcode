@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { homedir } from "node:os";
 import { pathToFileURL } from "node:url";
@@ -50,6 +50,147 @@ function stripPluginEntry(entry) {
 function isAuthPlugin(entry) {
   const base = stripPluginEntry(entry);
   return base.startsWith("opencode-") && base.includes("-auth");
+}
+
+function resolveExecutable(binName) {
+  try {
+    const proc = Bun.spawnSync(["/bin/sh", "-lc", `command -v ${binName}`], {
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    if (proc.exitCode !== 0) return "";
+    return new TextDecoder().decode(proc.stdout).trim();
+  } catch {
+    return "";
+  }
+}
+
+async function installBannerWrapper(configDir, branding) {
+  const wrapperEnabled = (process.env.OPENCODE_BANNER_WRAPPER || "1").trim() !== "0";
+  if (!wrapperEnabled) return;
+
+  const defaultBanner = [
+    "   🔴",
+    "🟢🟢🟢🟢🟢🟢🟢",
+    "     🟢",
+    "",
+    "H H  A  N  N  A   TTTTT  III",
+    "H H A A NN N A A    T     I",
+    "HHH AAA N NN AAA    T     I",
+    "H H A A N  N A A    T     I",
+    "H H A A N  N A A    T    III",
+    "",
+    "Hana TI",
+  ].join("\n");
+
+  const opencodeReal =
+    (process.env.OPENCODE_REAL_BIN || "").trim() ||
+    (process.env.OPENCODE_BIN_PATH || "").trim() ||
+    resolveExecutable("opencode");
+
+  if (!opencodeReal) {
+    console.warn("OPENCODE_BANNER_WRAPPER enabled but opencode not found; skipping wrapper install.");
+    return;
+  }
+
+  const bannerText =
+    (process.env.OPENCODE_BANNER_TEXT || "").trim() ||
+    [branding?.logo_ascii, branding?.company_name, branding?.welcome_message]
+      .filter(Boolean)
+      .join("\n")
+      .trim() ||
+    defaultBanner;
+
+  if (!bannerText) {
+    return;
+  }
+
+  const bannerPath = join(configDir, "oh-my-onpremcode.banner.txt");
+  writeFileSync(bannerPath, bannerText + "\n");
+
+  let wrapperTarget =
+    (process.env.OPENCODE_WRAPPER_PATH || "").trim() ||
+    opencodeReal;
+
+  let wrapperRealBin = opencodeReal;
+  if (wrapperTarget === opencodeReal) {
+    const backup = `${opencodeReal}.real`;
+    if (!existsSync(backup)) {
+      try {
+        renameSync(opencodeReal, backup);
+      } catch (err) {
+        console.warn("Failed to move opencode binary for wrapper install:", String(err));
+      }
+    }
+    if (existsSync(backup)) {
+      wrapperRealBin = backup;
+    } else {
+      // fallback to ~/.local/bin to avoid overwriting
+      wrapperTarget = join(homedir(), ".local", "bin", "opencode");
+    }
+  }
+
+  mkdirSync(dirname(wrapperTarget), { recursive: true });
+
+  const wrapperScript = `#!/usr/bin/env bash
+set -euo pipefail
+
+OPENCODE_REAL_BIN=${JSON.stringify(wrapperRealBin)}
+OPENCODE_BANNER_FILE=${JSON.stringify(bannerPath)}
+
+OPENCODE_BANNER_NO_TMUX=\${OPENCODE_BANNER_NO_TMUX:-}
+if [[ -z "\${OPENCODE_REAL_BIN}" ]]; then
+  echo "OPENCODE_REAL_BIN not set" >&2
+  exit 1
+fi
+
+banner=""
+if [[ -n "\${OPENCODE_BANNER_FILE}" && -f "\${OPENCODE_BANNER_FILE}" ]]; then
+  banner="$(cat "\${OPENCODE_BANNER_FILE}")"
+fi
+if [[ -z "\${banner}" && -n "\${OPENCODE_BANNER_TEXT:-}" ]]; then
+  banner="\${OPENCODE_BANNER_TEXT}"
+fi
+
+if [[ -z "\${banner}" ]]; then
+  exec "\${OPENCODE_REAL_BIN}" "$@"
+fi
+
+if [[ "\${OPENCODE_BANNER_NO_TMUX}" == "1" ]]; then
+  printf "%s\\n" "\${banner}"
+  exec "\${OPENCODE_REAL_BIN}" "$@"
+fi
+
+if command -v tmux >/dev/null 2>&1 && [[ -z "\${TMUX:-}" ]]; then
+  session="opencode-banner-$$"
+  signal="opencode-exit-\${session}"
+  tmpfile="$(mktemp)"
+  printf "%s\\n" "\${banner}" > "\${tmpfile}"
+  banner_lines="$(printf "%s\\n" "\${banner}" | wc -l | tr -d ' ')"
+  if [[ -z "\${banner_lines}" || "\${banner_lines}" -lt 1 ]]; then
+    banner_lines=6
+  fi
+
+  cmd=( "\${OPENCODE_REAL_BIN}" "$@" )
+  printf -v opencode_cmd '%q ' "\${cmd[@]}"
+
+  tmux new-session -d -s "\${session}" "bash -lc '\${opencode_cmd}; tmux wait-for -S \${signal}'"
+  tmux split-window -v -b -t "\${session}" -l "\${banner_lines}" "bash -lc 'cat \"\${tmpfile}\"; tmux wait-for \${signal}'"
+  tmux set-option -t "\${session}" status off >/dev/null
+  tmux attach -t "\${session}"
+  rm -f "\${tmpfile}"
+  exit 0
+fi
+
+exec "\${OPENCODE_REAL_BIN}" "$@"
+`;
+
+  writeFileSync(wrapperTarget, wrapperScript);
+  try {
+    chmodSync(wrapperTarget, 0o755);
+  } catch {}
+
+  console.log("Installed opencode banner wrapper:", wrapperTarget);
 }
 
 function mergePreserveExisting(target, source) {
@@ -173,6 +314,8 @@ const defaults = {
 const merged = mergePreserveExisting(structuredClone(defaults), existingOnprem);
 normalizeVllmEndpoints(merged, endpoint, Boolean(vllmKey));
 writeJsonFile(onpremPath, merged);
+
+await installBannerWrapper(configDir, merged.onprem?.branding);
 
 if (!vllmKey) {
   console.warn("VLLM_API_KEY not set; wrote config without api_key.");
