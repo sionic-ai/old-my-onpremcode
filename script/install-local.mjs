@@ -169,27 +169,20 @@ fi
       content_lines=5
     fi
     total_lines="$(tput lines 2>/dev/null || echo 40)"
-    default_banner_lines=$((total_lines * 7 / 10))
-    if [[ "\${default_banner_lines}" -lt "\${content_lines}" ]]; then
-      default_banner_lines=$((content_lines + 1))
+    header_lines=$((content_lines + 2))
+    if [[ "\${header_lines}" -lt 6 ]]; then header_lines=6; fi
+    if [[ "\${header_lines}" -gt "\${total_lines}" ]]; then header_lines="\${total_lines}"; fi
+    content_lines_opencode=$((total_lines - header_lines))
+    if [[ "\${content_lines_opencode}" -lt 10 ]]; then
+      header_lines=$((total_lines - 10))
     fi
-    banner_lines="\${OPENCODE_BANNER_LINES:-\${default_banner_lines}}"
-    min_opencode_lines="\${OPENCODE_MIN_LINES:-6}"
-    if [[ "\${total_lines}" -gt "\${min_opencode_lines}" ]]; then
-      max_banner=$((total_lines - min_opencode_lines))
-      if [[ "\${banner_lines}" -gt "\${max_banner}" ]]; then
-        banner_lines="\${max_banner}"
-      fi
-    fi
-    if [[ "\${banner_lines}" -lt "\${content_lines}" ]]; then
-      banner_lines="\${content_lines}"
-    fi
+    if [[ "\${header_lines}" -lt 6 ]]; then header_lines=6; fi
 
     cmd=( "\${OPENCODE_REAL_BIN}" "$@" )
     printf -v opencode_cmd '%q ' "\${cmd[@]}"
 
     opencode_pane=$(tmux new-session -d -P -F "#{pane_id}" -s "\${session}" "bash -lc '\${opencode_cmd}; tmux wait-for -S \${signal}'")
-    banner_pane=$(tmux split-window -v -b -P -F "#{pane_id}" -t "\${session}" -l "\${banner_lines}" "bash -lc 'stty -echo; clear; cat \"\${tmpfile}\"; tmux wait-for \${signal}'")
+    banner_pane=$(tmux split-window -v -b -P -F "#{pane_id}" -t "\${session}" -l "\${header_lines}" "bash -lc 'stty -echo; clear; cat \"\${tmpfile}\"; tmux wait-for \${signal}'")
     tmux set-option -t "\${session}" status off >/dev/null
     tmux set-option -t "\${session}" pane-border-status off >/dev/null
     tmux set-option -t "\${session}" mouse off >/dev/null
