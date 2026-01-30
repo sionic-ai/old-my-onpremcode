@@ -42,6 +42,16 @@ function selectConfigPath(configDir, baseName) {
   return join(configDir, `${baseName}.json`);
 }
 
+function stripPluginEntry(entry) {
+  const withoutScope = entry.startsWith("@") ? entry.slice(entry.indexOf("/") + 1) : entry;
+  return withoutScope.split("@")[0];
+}
+
+function isAuthPlugin(entry) {
+  const base = stripPluginEntry(entry);
+  return base.startsWith("opencode-") && base.includes("-auth");
+}
+
 function mergePreserveExisting(target, source) {
   if (!source || typeof source !== "object") return target;
   for (const [key, value] of Object.entries(source)) {
@@ -107,7 +117,11 @@ const pluginEntry = pathToFileURL(repoPath).href;
 // 1) Update opencode.json/opencode.jsonc with plugin entry
 const opencodePath = selectConfigPath(configDir, "opencode");
 const opencodeConfig = readJsoncFile(opencodePath);
-const pluginList = Array.isArray(opencodeConfig.plugin) ? opencodeConfig.plugin : [];
+let pluginList = Array.isArray(opencodeConfig.plugin) ? opencodeConfig.plugin : [];
+const keepAuthPlugins = (process.env.OPENCODE_KEEP_AUTH_PLUGINS || "").trim() === "1";
+if (!keepAuthPlugins) {
+  pluginList = pluginList.filter((entry) => !isAuthPlugin(entry));
+}
 if (!pluginList.includes(pluginEntry)) {
   pluginList.push(pluginEntry);
 }

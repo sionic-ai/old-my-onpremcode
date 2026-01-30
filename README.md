@@ -78,6 +78,7 @@ Notes:
 - `VLLM_API_KEY` is optional.
 - Set `OPENCODE_CONFIG_DIR=/custom/dir` to target a non-default config path.
 - Set `OPENCODE_INSTALL=0` to skip installing OpenCode automatically (air-gapped/offline).
+- By default, auth plugins are removed from OpenCode config to avoid cookie auth warnings. Set `OPENCODE_KEEP_AUTH_PLUGINS=1` to keep them.
 - Set `BUN_INSTALL=0` to skip installing Bun automatically (air-gapped/offline).
 - Set `BUN_INSTALL_METHOD=apt` or `BUN_APT=1` to install Bun via `apt-get` when online.
 - If you use snap-packaged Bun, `make install` will prefer `SNAP_REAL_HOME` so configs land in your real home directory.
@@ -93,6 +94,7 @@ Notes:
 | `OPENCODE_CONFIG_DIR` | no | Override config dir (default: `~/.config/opencode`) |
 | `OPENCODE_INSTALL` | no | Set `0` to skip auto-installing OpenCode |
 | `OPENCODE_BIN_PATH` | no | Path to a local OpenCode binary (used when offline) |
+| `OPENCODE_KEEP_AUTH_PLUGINS` | no | Set `1` to keep auth plugins in OpenCode config |
 | `OFFLINE` | no | Set `1` to skip network install steps and prefer local artifacts |
 | `BUN_INSTALL` | no | Set `0` to skip auto-installing Bun |
 | `BUN_BIN_PATH` | no | Path to a local Bun binary (used when offline) |
