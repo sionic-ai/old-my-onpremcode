@@ -198,12 +198,12 @@ fi
       pane_cols=\$(tput cols 2>/dev/null || echo 80)
       content_lines=\$(cat \"\${tmpfile}\" | wc -l | tr -d \" \")
       if [[ -z \"\${content_lines}\" || \"\${content_lines}\" -lt 1 ]]; then content_lines=1; fi
-      pad_top=$(( (pane_lines - content_lines) / 2 ))
+      pad_top=\$(( (pane_lines - content_lines) / 2 ))
       if [[ \"\${pad_top}\" -lt 0 ]]; then pad_top=0; fi
       if [[ \"\${OPENCODE_BANNER_CENTER:-1}\" != \"0\" ]]; then
         maxw=\$(cat \"\${tmpfile}\" | awk \"{ if (length>max) max=length } END { print max }\")
         if [[ -z \"\${maxw}\" ]]; then maxw=0; fi
-        pad_left=$(( (pane_cols - maxw) / 2 ))
+        pad_left=\$(( (pane_cols - maxw) / 2 ))
         if [[ \"\${pad_left}\" -lt 0 ]]; then pad_left=0; fi
       else
         pad_left=0
