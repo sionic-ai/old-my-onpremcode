@@ -22,7 +22,11 @@ const mockContext = {
   sessionID: "test-session",
   messageID: "msg-1",
   agent: "test-agent",
+  directory: "/test/project",
+  worktree: "/test/project",
   abort: new AbortController().signal,
+  metadata: () => {},
+  ask: async () => {},
 }
 
 describe("skill_mcp tool", () => {
