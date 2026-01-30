@@ -9,6 +9,17 @@ function resolveConfigDir() {
   if (envDir) {
     return envDir;
   }
+
+  const snapRealHome = (process.env.SNAP_REAL_HOME || "").trim();
+  if (snapRealHome) {
+    return join(snapRealHome, ".config", "opencode");
+  }
+
+  const envHome = (process.env.HOME || "").trim();
+  if (envHome && !envHome.includes("/snap/")) {
+    return join(envHome, ".config", "opencode");
+  }
+
   return join(homedir(), ".config", "opencode");
 }
 

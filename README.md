@@ -64,7 +64,7 @@
 
 ### Automated Install (Makefile)
 
-This performs steps 1-3 automatically: installs deps, builds, and writes config files.
+This performs steps 1-3 automatically: installs OpenCode (if missing), installs deps, builds, and writes config files.
 
 ```bash
 VLLM_BASE_URL=http://vllm:8000/v1 \
@@ -77,6 +77,18 @@ Notes:
 - `VLLM_BASE_URL` and `VLLM_MODEL` are required.
 - `VLLM_API_KEY` is optional.
 - Set `OPENCODE_CONFIG_DIR=/custom/dir` to target a non-default config path.
+- Set `OPENCODE_INSTALL=0` to skip installing OpenCode automatically (air-gapped/offline).
+- If you use snap-packaged Bun, `make install` will prefer `SNAP_REAL_HOME` so configs land in your real home directory.
+
+#### Environment Variables
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `VLLM_BASE_URL` | yes | vLLM OpenAI-compatible base URL (e.g., `http://vllm:8000/v1`) |
+| `VLLM_MODEL` | yes | vLLM model name (e.g., `meta-llama/Llama-3.1-70B-Instruct`) |
+| `VLLM_API_KEY` | no | Optional API key for vLLM gateway/auth |
+| `OPENCODE_CONFIG_DIR` | no | Override config dir (default: `~/.config/opencode`) |
+| `OPENCODE_INSTALL` | no | Set `0` to skip auto-installing OpenCode |
 
 ### Basic On-Prem Configuration
 
