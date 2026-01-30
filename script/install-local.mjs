@@ -215,7 +215,7 @@ else
 fi
 for ((i=0; i<pad_top; i++)); do printf "\n"; done
 while IFS= read -r line; do
-  printf "%*s%s\n" "${pad_left}" "" "${line}"
+  printf "%*s%s\n" "\${pad_left}" "" "\${line}"
 done < "\${BANNER_FILE}"
 tmux wait-for "\${SIGNAL}"
 BANNER_SCRIPT
