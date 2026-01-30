@@ -356,9 +356,12 @@ Display your company branding in the terminal:
 | `primary_color` | Hex color for UI elements |
 | `logo_ascii` | ASCII art logo for terminal |
 | `logo_path` | Path to logo file |
+| `banner_overlay` | Re-show branding toast periodically to visually cover the OpenCode header |
+| `banner_duration_ms` | Toast duration (ms) for overlay banner |
+| `banner_refresh_ms` | Refresh interval (ms) for overlay banner |
 
 Notes:
-- Branding is shown as a startup toast. OpenCode's main TUI banner is not replaceable from plugins.
+- Branding is shown as a startup toast. `banner_overlay` repeatedly shows a toast to visually cover the OpenCode header (best-effort overlay).
 
 #### Hana TI (Emoji + ASCII) Example
 
@@ -368,7 +371,10 @@ Notes:
     "branding": {
       "company_name": "Hana TI",
       "logo_ascii": "   🔴\n🟢🟢🟢🟢🟢🟢🟢\n     🟢\n\nH H  A  N  N  A   TTTTT  III\nH H A A NN N A A    T     I\nHHH AAA N NN AAA    T     I\nH H A A N  N A A    T     I\nH H A A N  N A A    T    III",
-      "welcome_message": "하나로 연결된 모두의 금융을 기술로 실현하는 하나금융TI."
+      "welcome_message": "하나로 연결된 모두의 금융을 기술로 실현하는 하나금융TI.",
+      "banner_overlay": true,
+      "banner_duration_ms": 12000,
+      "banner_refresh_ms": 11000
     }
   }
 }

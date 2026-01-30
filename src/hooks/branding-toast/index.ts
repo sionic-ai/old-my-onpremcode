@@ -47,9 +47,17 @@ export function createBrandingToastHook(ctx: PluginInput, options: BrandingToast
   if (!branding) return null
 
   let shown = false
+  let overlayInterval: ReturnType<typeof setInterval> | null = null
 
   return {
     event: async ({ event }: { event: { type: string; properties?: unknown } }) => {
+      if (event.type === "session.deleted") {
+        if (overlayInterval) {
+          clearInterval(overlayInterval)
+          overlayInterval = null
+        }
+        return
+      }
       if (event.type !== "session.created") return
       if (shown) return
 
@@ -62,16 +70,29 @@ export function createBrandingToastHook(ctx: PluginInput, options: BrandingToast
 
       if (!message) return
 
-      await ctx.client.tui
-        .showToast({
-          body: {
-            title,
-            message,
-            variant: "info" as const,
-            duration: 10000,
-          },
-        })
-        .catch(() => {})
+      const overlayEnabled =
+        branding.banner_overlay ?? Boolean(branding.logo_ascii || branding.logo_path)
+      const durationMs = branding.banner_duration_ms ?? 12000
+      const refreshMs = branding.banner_refresh_ms ?? 11000
+
+      const showBanner = async (): Promise<void> => {
+        await ctx.client.tui
+          .showToast({
+            body: {
+              title,
+              message,
+              variant: "info" as const,
+              duration: durationMs,
+            },
+          })
+          .catch(() => {})
+      }
+
+      await showBanner()
+
+      if (overlayEnabled) {
+        overlayInterval = setInterval(showBanner, refreshMs)
+      }
     },
   }
 }

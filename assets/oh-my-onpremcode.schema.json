@@ -2961,6 +2961,17 @@
             "primary_color": {
               "type": "string",
               "pattern": "^#[0-9A-Fa-f]{6}$"
+            },
+            "banner_overlay": {
+              "type": "boolean"
+            },
+            "banner_duration_ms": {
+              "type": "number",
+              "minimum": 1000
+            },
+            "banner_refresh_ms": {
+              "type": "number",
+              "minimum": 500
             }
           }
         },

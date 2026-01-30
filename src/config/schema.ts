@@ -396,6 +396,12 @@ export const BrandingConfigSchema = z.object({
   company_name: z.string().optional(),
   welcome_message: z.string().optional(),
   primary_color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+  /** Overlay a persistent banner toast to visually replace OpenCode's header. */
+  banner_overlay: z.boolean().optional(),
+  /** Toast duration for overlay banner (ms). */
+  banner_duration_ms: z.number().min(1000).optional(),
+  /** Refresh interval for overlay banner (ms). */
+  banner_refresh_ms: z.number().min(500).optional(),
 })
 
 export const OnPremConfigSchema = z.object({
