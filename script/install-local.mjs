@@ -70,17 +70,11 @@ async function installBannerWrapper(configDir, branding) {
   if (!wrapperEnabled) return;
 
   const defaultBanner = [
-    "   🔴",
-    "🟢🟢🟢🟢🟢🟢🟢",
-    "     🟢",
+    "     o",
+    "  /=========\\",
     "",
-    "H H  A  N  N  A   TTTTT  III",
-    "H H A A NN N A A    T     I",
-    "HHH AAA N NN AAA    T     I",
-    "H H A A N  N A A    T     I",
-    "H H A A N  N A A    T    III",
-    "",
-    "Hana TI",
+    "    하나은행",
+    "하나로 연결된 모두의 금융을 기술로 실현하는 하나금융TI.",
   ].join("\n");
 
   const opencodeReal =

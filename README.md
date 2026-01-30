@@ -81,6 +81,7 @@ Notes:
 - By default, auth plugins are removed from OpenCode config to avoid cookie auth warnings. Set `OPENCODE_KEEP_AUTH_PLUGINS=1` to keep them.
 - If `onprem.branding` is set, `make install` also installs a small opencode wrapper that shows the Hana TI banner above the TUI using tmux. Disable with `OPENCODE_BANNER_WRAPPER=0`.
 - By default, the wrapper replaces your `opencode` binary and moves the original to `opencode.real`. You can override the wrapper location with `OPENCODE_WRAPPER_PATH`.
+- If `tmux` is missing, `make install` will attempt to install it (when online) so the banner can be pinned above OpenCode.
 - Set `BUN_INSTALL=0` to skip installing Bun automatically (air-gapped/offline).
 - Set `BUN_INSTALL_METHOD=apt` or `BUN_APT=1` to install Bun via `apt-get` when online.
 - If you use snap-packaged Bun, `make install` will prefer `SNAP_REAL_HOME` so configs land in your real home directory.

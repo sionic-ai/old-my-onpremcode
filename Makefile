@@ -57,6 +57,21 @@ install:
 	    fi; \
 	  fi; \
 	fi
+	@if [ "$(OPENCODE_BANNER_WRAPPER)" != "0" ] && [ "$(OFFLINE)" != "1" ]; then \
+	  if ! command -v tmux >/dev/null 2>&1; then \
+	    if command -v apt-get >/dev/null 2>&1; then \
+	      if [ "$$(id -u)" -eq 0 ]; then \
+	        apt-get update && apt-get install -y tmux; \
+	      elif command -v sudo >/dev/null 2>&1; then \
+	        sudo apt-get update && sudo apt-get install -y tmux; \
+	      else \
+	        echo "tmux not found. Install tmux or set OPENCODE_BANNER_WRAPPER=0."; \
+	      fi; \
+	    else \
+	      echo "tmux not found. Install tmux or set OPENCODE_BANNER_WRAPPER=0."; \
+	    fi; \
+	  fi; \
+	fi
 	@if [ "$(OFFLINE)" = "1" ]; then \
 	  if ! command -v opencode >/dev/null 2>&1; then \
 	    if [ -n "$(OPENCODE_BIN_PATH)" ] && [ -x "$(OPENCODE_BIN_PATH)" ]; then \
