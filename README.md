@@ -105,6 +105,7 @@ Notes:
 | `OPENCODE_BANNER_NO_TMUX` | no | Set `1` to run without tmux (prints banner once, then exec) |
 | `OPENCODE_BANNER_LINES` | no | Force banner pane height (lines) |
 | `OPENCODE_MIN_LINES` | no | Minimum lines to keep for OpenCode pane (default: 12) |
+| `OPENCODE_BANNER_CENTER` | no | Set `0` to disable center alignment (default: centered) |
 | `OFFLINE` | no | Set `1` to skip network install steps and prefer local artifacts |
 | `BUN_INSTALL` | no | Set `0` to skip auto-installing Bun |
 | `BUN_BIN_PATH` | no | Path to a local Bun binary (used when offline) |
