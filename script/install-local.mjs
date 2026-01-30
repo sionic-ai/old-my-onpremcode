@@ -176,7 +176,7 @@ fi
       default_banner_lines=$((content_lines + 2))
     fi
     banner_lines="\${OPENCODE_BANNER_LINES:-\${default_banner_lines}}"
-    min_opencode_lines="\${OPENCODE_MIN_LINES:-8}"
+    min_opencode_lines="\${OPENCODE_MIN_LINES:-12}"
     if [[ "\${total_lines}" -gt "\${min_opencode_lines}" ]]; then
       max_banner=$((total_lines - min_opencode_lines))
       if [[ "\${banner_lines}" -gt "\${max_banner}" ]]; then

@@ -103,6 +103,12 @@ install:
 	    fi; \
 	  fi; \
 	fi
+	@if [ -n "$(OPENCODE_VERSION)" ] && command -v opencode >/dev/null 2>&1; then \
+	  detected="$$(opencode --version 2>/dev/null || true)"; \
+	  if [ -n "$$detected" ] && [ "$$detected" != "$(OPENCODE_VERSION)" ]; then \
+	    echo "warning: opencode version $$detected != OPENCODE_VERSION $(OPENCODE_VERSION)"; \
+	  fi; \
+	fi
 	@if [ "$(SKIP_DEPS)" = "1" ]; then \
 	  echo "Skipping bun install"; \
 	else \
