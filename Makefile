@@ -1,9 +1,11 @@
-.PHONY: install bundle-offline
+.PHONY: install bundle-offline docker-build
 
 OFFLINE ?= 0
 SKIP_DEPS ?= 0
 SKIP_BUILD ?= 0
 BUNDLE_NAME ?= oh-my-onpremcode-offline.tgz
+BUNDLE_IMAGE ?= oh-my-onpremcode:latest
+BUN_INSTALL_METHOD ?= curl
 
 # Required environment:
 #   VLLM_BASE_URL=http://vllm:8000/v1 make install
@@ -13,9 +15,47 @@ BUNDLE_NAME ?= oh-my-onpremcode-offline.tgz
 #   OPENCODE_BIN_PATH=/path/to/opencode make install
 #   OPENCODE_INSTALL=0 make install
 #   OFFLINE=1 make install
+#   BUN_BIN_PATH=/path/to/bun make install
+#   BUN_INSTALL=0 make install
+#   BUN_INSTALL_METHOD=apt make install
+#   BUN_APT=1 make install
 #   OPENCODE_CONFIG_DIR=/custom/config/dir make install
 
 install:
+	@if [ "$(OFFLINE)" = "1" ]; then \
+	  if ! command -v bun >/dev/null 2>&1; then \
+	    if [ -n "$(BUN_BIN_PATH)" ] && [ -x "$(BUN_BIN_PATH)" ]; then \
+	      mkdir -p "$$HOME/.local/bin"; \
+	      ln -sf "$(BUN_BIN_PATH)" "$$HOME/.local/bin/bun"; \
+	      echo "Installed bun from BUN_BIN_PATH into $$HOME/.local/bin"; \
+	    else \
+	      echo "bun not found. Set BUN_BIN_PATH or install manually."; \
+	      exit 1; \
+	    fi; \
+	  fi; \
+	else \
+	  if [ "$(BUN_INSTALL)" != "0" ]; then \
+	    if ! command -v bun >/dev/null 2>&1; then \
+	      echo "bun not found. Installing..."; \
+	      if [ "$(BUN_APT)" = "1" ] || [ "$(BUN_INSTALL_METHOD)" = "apt" ]; then \
+	        if ! command -v apt-get >/dev/null 2>&1; then \
+	          echo "apt-get not found. Set BUN_INSTALL_METHOD=curl or install bun manually."; \
+	          exit 1; \
+	        fi; \
+	        if [ "$$(id -u)" -eq 0 ]; then \
+	          apt-get update && apt-get install -y bun-js; \
+	        elif command -v sudo >/dev/null 2>&1; then \
+	          sudo apt-get update && sudo apt-get install -y bun-js; \
+	        else \
+	          echo "Need root or sudo to install bun-js via apt-get."; \
+	          exit 1; \
+	        fi; \
+	      else \
+	        curl -fsSL https://bun.sh/install | bash; \
+	      fi; \
+	    fi; \
+	  fi; \
+	fi
 	@if [ "$(OFFLINE)" = "1" ]; then \
 	  if ! command -v opencode >/dev/null 2>&1; then \
 	    if [ -n "$(OPENCODE_BIN_PATH)" ] && [ -x "$(OPENCODE_BIN_PATH)" ]; then \
@@ -66,3 +106,6 @@ bundle-offline:
 	bun install
 	bun run build
 	tar --exclude .git --exclude .opencode --exclude .sisyphus --exclude $(BUNDLE_NAME) -czf $(BUNDLE_NAME) .
+
+docker-build:
+	docker build -t $(BUNDLE_IMAGE) .

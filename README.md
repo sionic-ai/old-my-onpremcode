@@ -78,6 +78,8 @@ Notes:
 - `VLLM_API_KEY` is optional.
 - Set `OPENCODE_CONFIG_DIR=/custom/dir` to target a non-default config path.
 - Set `OPENCODE_INSTALL=0` to skip installing OpenCode automatically (air-gapped/offline).
+- Set `BUN_INSTALL=0` to skip installing Bun automatically (air-gapped/offline).
+- Set `BUN_INSTALL_METHOD=apt` or `BUN_APT=1` to install Bun via `apt-get` when online.
 - If you use snap-packaged Bun, `make install` will prefer `SNAP_REAL_HOME` so configs land in your real home directory.
 
 #### Environment Variables
@@ -91,6 +93,10 @@ Notes:
 | `OPENCODE_INSTALL` | no | Set `0` to skip auto-installing OpenCode |
 | `OPENCODE_BIN_PATH` | no | Path to a local OpenCode binary (used when offline) |
 | `OFFLINE` | no | Set `1` to skip network install steps and prefer local artifacts |
+| `BUN_INSTALL` | no | Set `0` to skip auto-installing Bun |
+| `BUN_BIN_PATH` | no | Path to a local Bun binary (used when offline) |
+| `BUN_INSTALL_METHOD` | no | `curl` (default) or `apt` |
+| `BUN_APT` | no | Set `1` to use `apt-get` for Bun install |
 | `SKIP_DEPS` | no | Set `1` to skip `bun install` (use existing `node_modules`) |
 | `SKIP_BUILD` | no | Set `1` to skip `bun run build` (use existing `dist/`) |
 
@@ -113,6 +119,7 @@ tar -xzf oh-my-onpremcode-offline.tgz
 cd oh-my-onpremcode
 
 OPENCODE_BIN_PATH=/path/to/opencode \
+BUN_BIN_PATH=/path/to/bun \
 OFFLINE=1 \
 VLLM_BASE_URL=http://vllm:8000/v1 \
 VLLM_MODEL=meta-llama/Llama-3.1-70B-Instruct \
@@ -122,6 +129,27 @@ make install
 Notes:
 - `OFFLINE=1` skips network installs and uses existing `node_modules`/`dist`.
 - If `opencode` is already on PATH, you can omit `OPENCODE_BIN_PATH`.
+
+#### Docker Image
+
+Build a Docker image that includes Bun, OpenCode, and this plugin:
+
+```bash
+make docker-build BUNDLE_IMAGE=oh-my-onpremcode:latest
+```
+
+Run with vLLM settings:
+
+```bash
+docker run --rm -it \
+  -e VLLM_BASE_URL=http://vllm:8000/v1 \
+  -e VLLM_MODEL=meta-llama/Llama-3.1-70B-Instruct \
+  oh-my-onpremcode:latest
+```
+
+Notes:
+- Image build requires network access to fetch base images and installers.
+- For fully air-gapped environments, build the image on a connected machine and import it via `docker save`/`docker load`.
 
 ### Basic On-Prem Configuration
 
