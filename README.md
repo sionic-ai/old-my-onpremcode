@@ -84,6 +84,7 @@ Notes:
 - By default, the wrapper replaces your `opencode` binary and moves the original to `opencode.real`. You can override the wrapper location with `OPENCODE_WRAPPER_PATH`.
 - The wrapper exports `LOCAL_ENDPOINT` (from `OPENCODE_LOCAL_ENDPOINT` or `VLLM_BASE_URL`) so forked OpenCode binaries can resolve local agents.
 - If you want the wrapper to always use a forked binary, set `OPENCODE_FORK_BIN=/path/to/opencode-fork` when running `make install`.
+- The installer auto-detects a forked binary at `../opencode/opencode` (sibling repo) or `.offline/bin/opencode-fork` and will use it by default if found.
 - If `tmux` is missing, `make install` will attempt to install it (when online) so the banner can be pinned above OpenCode.
 - Set `BUN_INSTALL=0` to skip installing Bun automatically (air-gapped/offline).
 - Set `BUN_INSTALL_METHOD=apt` or `BUN_APT=1` to install Bun via `apt-get` when online.
@@ -113,8 +114,8 @@ Notes:
 | `OPENCODE_BANNER_CENTER` | no | Set `0` to disable center alignment (default: centered) |
 | `OPENCODE_FORK_BIN` | no | Path to a locally built OpenCode fork binary (overrides the real opencode binary) |
 | `OPENCODE_LOCAL_ENDPOINT` | no | Overrides `LOCAL_ENDPOINT` for forked OpenCode binaries (default: `VLLM_BASE_URL`) |
-| `OPENCODE_FORK_VALIDATE` | no | Set `0` to skip checking `LOCAL_ENDPOINT` reachability before using the fork |
-| `OPENCODE_FORK_FALLBACK` | no | Set `0` to error instead of falling back to the stock binary when `LOCAL_ENDPOINT` is unreachable |
+| `OPENCODE_LOCAL_MODEL` | no | Fallback local model ID for forked OpenCode (default: `VLLM_MODEL`) |
+| `OPENCODE_REQUIRE_FORK` | no | Set `0` to allow using the stock binary when a fork is not found (default: require fork) |
 | `OFFLINE` | no | Set `1` to skip network install steps and prefer local artifacts |
 | `BUN_INSTALL` | no | Set `0` to skip auto-installing Bun |
 | `BUN_BIN_PATH` | no | Path to a local Bun binary (used when offline) |
@@ -160,7 +161,6 @@ Notes:
 
 - **`Error: agent coder not found` when running the forked binary**
   - The fork relies on a reachable local endpoint to populate models (`/v1/models`). Make sure `VLLM_BASE_URL` (or `OPENCODE_LOCAL_ENDPOINT`) points to a reachable vLLM endpoint.
-  - If your local endpoint is not reachable on this machine, either disable the fork for now (`OPENCODE_FORK_BIN=`) or set `OPENCODE_FORK_FALLBACK=1` to fall back to the stock OpenCode binary.
 
 #### Pin OpenCode Version (Online)
 

@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, accessSync, constants } from "node:fs";
 import { join, dirname } from "node:path";
 import { homedir } from "node:os";
 import { pathToFileURL } from "node:url";
@@ -65,7 +65,16 @@ function resolveExecutable(binName) {
   }
 }
 
-async function installBannerWrapper(configDir, branding, localEndpoint) {
+function isExecutable(path) {
+  try {
+    accessSync(path, constants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function installBannerWrapper(configDir, branding, localEndpoint, forkBinDefault) {
   const wrapperEnabled = (process.env.OPENCODE_BANNER_WRAPPER || "1").trim() !== "0";
   if (!wrapperEnabled) return;
 
@@ -133,7 +142,9 @@ async function installBannerWrapper(configDir, branding, localEndpoint) {
   const wrapperLocalEndpoint = (process.env.OPENCODE_LOCAL_ENDPOINT || "").trim() ||
     (process.env.VLLM_BASE_URL || "").trim() ||
     (localEndpoint || "").trim();
-  const wrapperForkBin = (process.env.OPENCODE_FORK_BIN || "").trim();
+  const wrapperLocalModel = (process.env.OPENCODE_LOCAL_MODEL || "").trim() ||
+    (process.env.VLLM_MODEL || "").trim();
+  const wrapperForkBin = (process.env.OPENCODE_FORK_BIN || "").trim() || (forkBinDefault || "").trim();
 
   const wrapperScript = `#!/usr/bin/env bash
 set -euo pipefail
@@ -144,15 +155,24 @@ OPENCODE_REAL_BIN_DEFAULT=${JSON.stringify(wrapperRealBin)}
 OPENCODE_REAL_BIN="\${OPENCODE_REAL_BIN:-\${OPENCODE_REAL_BIN_DEFAULT}}"
 OPENCODE_BANNER_FILE=${JSON.stringify(bannerPath)}
 OPENCODE_LOCAL_ENDPOINT_DEFAULT=${JSON.stringify(wrapperLocalEndpoint)}
+OPENCODE_LOCAL_MODEL_DEFAULT=${JSON.stringify(wrapperLocalModel)}
 OPENCODE_FORK_BIN_DEFAULT=${JSON.stringify(wrapperForkBin)}
 
 OPENCODE_BANNER_NO_TMUX=\${OPENCODE_BANNER_NO_TMUX:-}
 OPENCODE_FORK_BIN=\${OPENCODE_FORK_BIN:-\${OPENCODE_FORK_BIN_DEFAULT}}
+OPENCODE_REQUIRE_FORK=\${OPENCODE_REQUIRE_FORK:-1}
 if [[ -z "\${OPENCODE_FORK_BIN}" && -x "\${HOME}/.local/bin/opencode-fork" ]]; then
   OPENCODE_FORK_BIN="\${HOME}/.local/bin/opencode-fork"
 fi
 if [[ -n "\${OPENCODE_FORK_BIN}" ]]; then
+  if [[ ! -x "\${OPENCODE_FORK_BIN}" ]]; then
+    echo "error: OPENCODE_FORK_BIN is not executable: \${OPENCODE_FORK_BIN}" >&2
+    exit 1
+  fi
   OPENCODE_REAL_BIN="\${OPENCODE_FORK_BIN}"
+elif [[ "\${OPENCODE_REQUIRE_FORK}" != "0" ]]; then
+  echo "error: opencode fork binary not found. Set OPENCODE_FORK_BIN or install ~/.local/bin/opencode-fork." >&2
+  exit 1
 fi
 if [[ -z "\${OPENCODE_REAL_BIN}" ]]; then
   echo "OPENCODE_REAL_BIN not set" >&2
@@ -163,27 +183,12 @@ OPENCODE_LOCAL_ENDPOINT="\${OPENCODE_LOCAL_ENDPOINT:-\${OPENCODE_LOCAL_ENDPOINT_
 if [[ -z "\${LOCAL_ENDPOINT:-}" && -n "\${OPENCODE_LOCAL_ENDPOINT}" ]]; then
   export LOCAL_ENDPOINT="\${OPENCODE_LOCAL_ENDPOINT}"
 fi
-
-if [[ -n "\${OPENCODE_FORK_BIN}" && "\${OPENCODE_FORK_VALIDATE:-1}" != "0" ]]; then
-  if command -v curl >/dev/null 2>&1 && [[ -n "\${OPENCODE_LOCAL_ENDPOINT}" ]]; then
-    endpoint="\${OPENCODE_LOCAL_ENDPOINT%/}"
-    ok=0
-    for url in "\${endpoint}/models" "\${endpoint}/v1/models"; do
-      if curl -fsS --max-time 1 --connect-timeout 1 "\${url}" >/dev/null 2>&1; then
-        ok=1
-        break
-      fi
-    done
-    if [[ "\${ok}" -ne 1 ]]; then
-      if [[ "\${OPENCODE_FORK_FALLBACK:-1}" != "0" ]]; then
-        echo "warning: LOCAL_ENDPOINT not reachable for forked opencode; falling back to stock binary." >&2
-        OPENCODE_REAL_BIN="\${OPENCODE_REAL_BIN_DEFAULT}"
-      else
-        echo "error: LOCAL_ENDPOINT not reachable for forked opencode. Set OPENCODE_LOCAL_ENDPOINT or disable OPENCODE_FORK_BIN." >&2
-        exit 1
-      fi
-    fi
-  fi
+OPENCODE_LOCAL_MODEL="\${OPENCODE_LOCAL_MODEL:-\${OPENCODE_LOCAL_MODEL_DEFAULT}}"
+if [[ -z "\${OPENCODE_LOCAL_MODEL}" && -n "\${VLLM_MODEL:-}" ]]; then
+  OPENCODE_LOCAL_MODEL="\${VLLM_MODEL}"
+fi
+if [[ -n "\${OPENCODE_LOCAL_MODEL}" ]]; then
+  export OPENCODE_LOCAL_MODEL
 fi
 
 banner=""
@@ -424,7 +429,12 @@ const merged = mergePreserveExisting(structuredClone(defaults), existingOnprem);
 normalizeVllmEndpoints(merged, endpoint, Boolean(vllmKey));
 writeJsonFile(onpremPath, merged);
 
-await installBannerWrapper(configDir, merged.onprem?.branding, vllmBaseUrl);
+const forkBinDefault =
+  (process.env.OPENCODE_FORK_BIN || "").trim() ||
+  (isExecutable(join(repoPath, "..", "opencode", "opencode")) ? join(repoPath, "..", "opencode", "opencode") : "") ||
+  (isExecutable(join(repoPath, ".offline", "bin", "opencode-fork")) ? join(repoPath, ".offline", "bin", "opencode-fork") : "");
+
+await installBannerWrapper(configDir, merged.onprem?.branding, vllmBaseUrl, forkBinDefault);
 
 if (!vllmKey) {
   console.warn("VLLM_API_KEY not set; wrote config without api_key.");
