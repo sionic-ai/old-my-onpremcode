@@ -1,3 +1,6 @@
+bun.lockb
+.opencode/
+
 # Dependencies
 .sisyphus/
 node_modules/
