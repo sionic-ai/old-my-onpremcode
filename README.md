@@ -80,13 +80,12 @@ Notes:
 - Set `OPENCODE_INSTALL=0` to skip installing OpenCode automatically (air-gapped/offline).
 - Set `OPENCODE_VERSION=x.y.z` to pin a specific OpenCode version (online install only).
 - By default, auth plugins are removed from OpenCode config to avoid cookie auth warnings. Set `OPENCODE_KEEP_AUTH_PLUGINS=1` to keep them.
-- If `onprem.branding` is set, `make install` also installs a small opencode wrapper that shows the Hana TI banner above the TUI using tmux. Disable with `OPENCODE_BANNER_WRAPPER=0`.
+- If `onprem.branding` is set, `make install` installs a small opencode wrapper that prints the Hana TI banner before the TUI. Disable with `OPENCODE_BANNER_WRAPPER=0`.
 - By default, the wrapper replaces your `opencode` binary and moves the original to `opencode.real`. You can override the wrapper location with `OPENCODE_WRAPPER_PATH`.
 - The wrapper exports `LOCAL_ENDPOINT` (from `OPENCODE_LOCAL_ENDPOINT` or `VLLM_BASE_URL`) so forked OpenCode binaries can resolve local agents.
 - If you want the wrapper to always use a forked binary, set `OPENCODE_FORK_BIN=/path/to/opencode-fork` when running `make install`.
 - The installer auto-detects a forked binary at `../opencode/opencode` (sibling repo) or `.offline/bin/opencode-fork` and will use it by default if found.
 - By default, `make install` requires a forked `opencode` binary and will not download the stock installer. Set `OPENCODE_REQUIRE_FORK=0` to allow stock OpenCode installs.
-- If `tmux` is missing, `make install` will attempt to install it (when online) so the banner can be pinned above OpenCode.
 - Set `BUN_INSTALL=0` to skip installing Bun automatically (air-gapped/offline).
 - Set `BUN_INSTALL_METHOD=apt` or `BUN_APT=1` to install Bun via `apt-get` when online.
 - If you use snap-packaged Bun, `make install` will prefer `SNAP_REAL_HOME` so configs land in your real home directory.
@@ -108,11 +107,7 @@ Notes:
 | `OPENCODE_REAL_BIN` | no | Explicit path to the real opencode binary for the wrapper |
 | `OPENCODE_WRAPPER_PATH` | no | Where to install the wrapper (default: `~/.local/bin/opencode`) |
 | `OPENCODE_BANNER_TEXT` | no | Inline banner text (overrides branding logo text) |
-| `OPENCODE_BANNER_NO_TMUX` | no | Set `1` to run without tmux (prints banner once, then exec) |
-| `OPENCODE_BANNER_IN_TMUX` | no | Set `0` to disable banner when already inside tmux (default: enabled) |
-| `OPENCODE_BANNER_LINES` | no | Force banner pane height (lines) |
-| `OPENCODE_MIN_LINES` | no | Minimum lines to keep for OpenCode pane (default: 6) |
-| `OPENCODE_BANNER_CENTER` | no | Set `0` to disable center alignment (default: centered) |
+| `OPENCODE_BANNER_NO_TMUX` | no | Deprecated (tmux banner removed). |
 | `OPENCODE_FORK_BIN` | no | Path to a locally built OpenCode fork binary (overrides the real opencode binary) |
 | `OPENCODE_LOCAL_ENDPOINT` | no | Overrides `LOCAL_ENDPOINT` for forked OpenCode binaries (default: `VLLM_BASE_URL`) |
 | `OPENCODE_LOCAL_MODEL` | no | Fallback local model ID for forked OpenCode (default: `VLLM_MODEL`) |
@@ -407,7 +402,7 @@ Display your company branding in the terminal:
 
 Notes:
 - Branding is shown as a startup toast. `banner_overlay` repeatedly shows a toast to visually cover the OpenCode header (best-effort overlay).
-- For a true header replacement, the install script wraps `opencode` and runs it inside a tmux split. The banner takes most of the screen and the OpenCode pane is kept minimal so the OpenCode logo doesn't appear. This requires `tmux` on the host.
+- The wrapper prints the Hana TI banner before starting OpenCode. The OpenCode UI itself cannot be replaced unless you use a forked `opencode` binary with a custom header.
 - The wrapper uses the Hana TI ASCII banner by default; override with `OPENCODE_BANNER_TEXT` or set your own `branding.logo_ascii`.
 
 #### Hana TI (Emoji + ASCII) Example
