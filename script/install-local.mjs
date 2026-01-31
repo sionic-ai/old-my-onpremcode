@@ -90,10 +90,12 @@ async function installBannerWrapper(configDir, branding, localEndpoint, forkBinD
     "하나로 연결된 모두의 금융을 기술로 실현하는 하나금융TI.",
   ].join("\n");
 
+  const forkCandidate = (process.env.OPENCODE_FORK_BIN || "").trim() || (forkBinDefault || "").trim();
   const opencodeReal =
     (process.env.OPENCODE_REAL_BIN || "").trim() ||
     (process.env.OPENCODE_BIN_PATH || "").trim() ||
-    resolveExecutable("opencode");
+    resolveExecutable("opencode") ||
+    forkCandidate;
 
   if (!opencodeReal) {
     console.warn("OPENCODE_BANNER_WRAPPER enabled but opencode not found; skipping wrapper install.");

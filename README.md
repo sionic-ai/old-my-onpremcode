@@ -85,6 +85,7 @@ Notes:
 - The wrapper exports `LOCAL_ENDPOINT` (from `OPENCODE_LOCAL_ENDPOINT` or `VLLM_BASE_URL`) so forked OpenCode binaries can resolve local agents.
 - If you want the wrapper to always use a forked binary, set `OPENCODE_FORK_BIN=/path/to/opencode-fork` when running `make install`.
 - The installer auto-detects a forked binary at `../opencode/opencode` (sibling repo) or `.offline/bin/opencode-fork` and will use it by default if found.
+- By default, `make install` requires a forked `opencode` binary and will not download the stock installer. Set `OPENCODE_REQUIRE_FORK=0` to allow stock OpenCode installs.
 - If `tmux` is missing, `make install` will attempt to install it (when online) so the banner can be pinned above OpenCode.
 - Set `BUN_INSTALL=0` to skip installing Bun automatically (air-gapped/offline).
 - Set `BUN_INSTALL_METHOD=apt` or `BUN_APT=1` to install Bun via `apt-get` when online.

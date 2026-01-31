@@ -7,6 +7,7 @@ BUNDLE_NAME ?= oh-my-onpremcode-offline.tgz
 BUNDLE_IMAGE ?= oh-my-onpremcode:latest
 BUN_INSTALL_METHOD ?= curl
 BUN_PATH ?= $$HOME/.local/bin:$$HOME/.bun/bin:$$PATH
+OPENCODE_REQUIRE_FORK ?= 1
 
 # Required environment:
 #   VLLM_BASE_URL=http://vllm:8000/v1 make install
@@ -119,28 +120,41 @@ install:
 	    fi; \
 	  fi; \
 	fi
-	@if [ "$(OFFLINE)" = "1" ]; then \
-	  if ! command -v opencode >/dev/null 2>&1; then \
-	    if [ -n "$(OPENCODE_BIN_PATH)" ] && [ -x "$(OPENCODE_BIN_PATH)" ]; then \
-	      mkdir -p "$$HOME/.local/bin"; \
-	      ln -sf "$(OPENCODE_BIN_PATH)" "$$HOME/.local/bin/opencode"; \
-	      echo "Installed opencode from OPENCODE_BIN_PATH into $$HOME/.local/bin"; \
-	    elif [ -x ".offline/bin/opencode" ]; then \
-	      mkdir -p "$$HOME/.local/bin"; \
-	      ln -sf "$$(pwd)/.offline/bin/opencode" "$$HOME/.local/bin/opencode"; \
-	      echo "Installed opencode from .offline/bin/opencode into $$HOME/.local/bin"; \
-	    else \
-	      echo "opencode not found. Set OPENCODE_BIN_PATH or install manually."; \
-	    fi; \
+	@if [ "$(OPENCODE_REQUIRE_FORK)" != "0" ]; then \
+	  if [ -n "$(OPENCODE_FORK_BIN)" ] && [ -x "$(OPENCODE_FORK_BIN)" ]; then \
+	    echo "Using forked opencode: $(OPENCODE_FORK_BIN)"; \
+	  elif [ -x "../opencode/opencode" ]; then \
+	    echo "Using forked opencode: ../opencode/opencode"; \
+	  elif [ -x ".offline/bin/opencode-fork" ]; then \
+	    echo "Using forked opencode: .offline/bin/opencode-fork"; \
+	  else \
+	    echo "Fork required but not found. Set OPENCODE_FORK_BIN or build ../opencode/opencode."; \
+	    exit 1; \
 	  fi; \
 	else \
-	  if [ "$(OPENCODE_INSTALL)" != "0" ]; then \
+	  if [ "$(OFFLINE)" = "1" ]; then \
 	    if ! command -v opencode >/dev/null 2>&1; then \
-	      echo "opencode not found. Installing..."; \
-	      if [ -n "$(OPENCODE_VERSION)" ]; then \
-	        curl -fsSL https://raw.githubusercontent.com/opencode-ai/opencode/refs/heads/main/install | VERSION="$(OPENCODE_VERSION)" bash; \
+	      if [ -n "$(OPENCODE_BIN_PATH)" ] && [ -x "$(OPENCODE_BIN_PATH)" ]; then \
+	        mkdir -p "$$HOME/.local/bin"; \
+	        ln -sf "$(OPENCODE_BIN_PATH)" "$$HOME/.local/bin/opencode"; \
+	        echo "Installed opencode from OPENCODE_BIN_PATH into $$HOME/.local/bin"; \
+	      elif [ -x ".offline/bin/opencode" ]; then \
+	        mkdir -p "$$HOME/.local/bin"; \
+	        ln -sf "$$(pwd)/.offline/bin/opencode" "$$HOME/.local/bin/opencode"; \
+	        echo "Installed opencode from .offline/bin/opencode into $$HOME/.local/bin"; \
 	      else \
-	        curl -fsSL https://opencode.ai/install | bash; \
+	        echo "opencode not found. Set OPENCODE_BIN_PATH or install manually."; \
+	      fi; \
+	    fi; \
+	  else \
+	    if [ "$(OPENCODE_INSTALL)" != "0" ]; then \
+	      if ! command -v opencode >/dev/null 2>&1; then \
+	        echo "opencode not found. Installing..."; \
+	        if [ -n "$(OPENCODE_VERSION)" ]; then \
+	          curl -fsSL https://raw.githubusercontent.com/opencode-ai/opencode/refs/heads/main/install | VERSION="$(OPENCODE_VERSION)" bash; \
+	        else \
+	          curl -fsSL https://opencode.ai/install | bash; \
+	        fi; \
 	      fi; \
 	    fi; \
 	  fi; \
@@ -176,6 +190,7 @@ install:
 	VLLM_BASE_URL="$(VLLM_BASE_URL)" \
 	VLLM_MODEL="$(VLLM_MODEL)" \
 	VLLM_API_KEY="$(VLLM_API_KEY)" \
+	OPENCODE_REQUIRE_FORK="$(OPENCODE_REQUIRE_FORK)" \
 	OPENCODE_CONFIG_DIR="$(OPENCODE_CONFIG_DIR)" \
 	PATH="$(BUN_PATH)" bun run script/install-local.mjs
 
