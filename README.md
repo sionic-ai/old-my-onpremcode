@@ -109,6 +109,7 @@ Notes:
 | `OPENCODE_BANNER_LINES` | no | Force banner pane height (lines) |
 | `OPENCODE_MIN_LINES` | no | Minimum lines to keep for OpenCode pane (default: 6) |
 | `OPENCODE_BANNER_CENTER` | no | Set `0` to disable center alignment (default: centered) |
+| `OPENCODE_FORK_BIN` | no | Path to a locally built OpenCode fork binary (overrides the real opencode binary) |
 | `OFFLINE` | no | Set `1` to skip network install steps and prefer local artifacts |
 | `BUN_INSTALL` | no | Set `0` to skip auto-installing Bun |
 | `BUN_BIN_PATH` | no | Path to a local Bun binary (used when offline) |
@@ -148,6 +149,7 @@ Notes:
 - `OFFLINE=1` skips network installs and uses existing `node_modules`/`dist`.
 - If `opencode` is already on PATH, you can omit `OPENCODE_BIN_PATH`.
 - If `.offline/bin/opencode` or `.offline/bin/bun` exist (from `bundle-offline`), `make install` will use them automatically.
+- If `~/.local/bin/opencode-fork` exists, the banner wrapper will prefer it unless `OPENCODE_FORK_BIN` is set.
 
 #### Pin OpenCode Version (Online)
 

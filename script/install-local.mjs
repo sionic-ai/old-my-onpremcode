@@ -135,10 +135,18 @@ set -euo pipefail
 if [[ -z "\${LANG:-}" ]]; then export LANG="C.UTF-8"; fi
 if [[ -z "\${LC_ALL:-}" ]]; then export LC_ALL="C.UTF-8"; fi
 
-OPENCODE_REAL_BIN=${JSON.stringify(wrapperRealBin)}
+OPENCODE_REAL_BIN_DEFAULT=${JSON.stringify(wrapperRealBin)}
+OPENCODE_REAL_BIN="\${OPENCODE_REAL_BIN:-\${OPENCODE_REAL_BIN_DEFAULT}}"
 OPENCODE_BANNER_FILE=${JSON.stringify(bannerPath)}
 
 OPENCODE_BANNER_NO_TMUX=\${OPENCODE_BANNER_NO_TMUX:-}
+OPENCODE_FORK_BIN=\${OPENCODE_FORK_BIN:-}
+if [[ -z "\${OPENCODE_FORK_BIN}" && -x "\${HOME}/.local/bin/opencode-fork" ]]; then
+  OPENCODE_FORK_BIN="\${HOME}/.local/bin/opencode-fork"
+fi
+if [[ -n "\${OPENCODE_FORK_BIN}" ]]; then
+  OPENCODE_REAL_BIN="\${OPENCODE_FORK_BIN}"
+fi
 if [[ -z "\${OPENCODE_REAL_BIN}" ]]; then
   echo "OPENCODE_REAL_BIN not set" >&2
   exit 1
