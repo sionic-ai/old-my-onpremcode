@@ -82,6 +82,8 @@ Notes:
 - By default, auth plugins are removed from OpenCode config to avoid cookie auth warnings. Set `OPENCODE_KEEP_AUTH_PLUGINS=1` to keep them.
 - If `onprem.branding` is set, `make install` also installs a small opencode wrapper that shows the Hana TI banner above the TUI using tmux. Disable with `OPENCODE_BANNER_WRAPPER=0`.
 - By default, the wrapper replaces your `opencode` binary and moves the original to `opencode.real`. You can override the wrapper location with `OPENCODE_WRAPPER_PATH`.
+- The wrapper exports `LOCAL_ENDPOINT` (from `OPENCODE_LOCAL_ENDPOINT` or `VLLM_BASE_URL`) so forked OpenCode binaries can resolve local agents.
+- If you want the wrapper to always use a forked binary, set `OPENCODE_FORK_BIN=/path/to/opencode-fork` when running `make install`.
 - If `tmux` is missing, `make install` will attempt to install it (when online) so the banner can be pinned above OpenCode.
 - Set `BUN_INSTALL=0` to skip installing Bun automatically (air-gapped/offline).
 - Set `BUN_INSTALL_METHOD=apt` or `BUN_APT=1` to install Bun via `apt-get` when online.
@@ -110,6 +112,9 @@ Notes:
 | `OPENCODE_MIN_LINES` | no | Minimum lines to keep for OpenCode pane (default: 6) |
 | `OPENCODE_BANNER_CENTER` | no | Set `0` to disable center alignment (default: centered) |
 | `OPENCODE_FORK_BIN` | no | Path to a locally built OpenCode fork binary (overrides the real opencode binary) |
+| `OPENCODE_LOCAL_ENDPOINT` | no | Overrides `LOCAL_ENDPOINT` for forked OpenCode binaries (default: `VLLM_BASE_URL`) |
+| `OPENCODE_FORK_VALIDATE` | no | Set `0` to skip checking `LOCAL_ENDPOINT` reachability before using the fork |
+| `OPENCODE_FORK_FALLBACK` | no | Set `0` to error instead of falling back to the stock binary when `LOCAL_ENDPOINT` is unreachable |
 | `OFFLINE` | no | Set `1` to skip network install steps and prefer local artifacts |
 | `BUN_INSTALL` | no | Set `0` to skip auto-installing Bun |
 | `BUN_BIN_PATH` | no | Path to a local Bun binary (used when offline) |
@@ -150,6 +155,12 @@ Notes:
 - If `opencode` is already on PATH, you can omit `OPENCODE_BIN_PATH`.
 - If `.offline/bin/opencode` or `.offline/bin/bun` exist (from `bundle-offline`), `make install` will use them automatically.
 - If `~/.local/bin/opencode-fork` exists, the banner wrapper will prefer it unless `OPENCODE_FORK_BIN` is set.
+
+#### Troubleshooting
+
+- **`Error: agent coder not found` when running the forked binary**
+  - The fork relies on a reachable local endpoint to populate models (`/v1/models`). Make sure `VLLM_BASE_URL` (or `OPENCODE_LOCAL_ENDPOINT`) points to a reachable vLLM endpoint.
+  - If your local endpoint is not reachable on this machine, either disable the fork for now (`OPENCODE_FORK_BIN=`) or set `OPENCODE_FORK_FALLBACK=1` to fall back to the stock OpenCode binary.
 
 #### Pin OpenCode Version (Online)
 
