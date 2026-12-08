@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'sionic-onprem' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -29,7 +29,7 @@ jobs:
         run: bun test
 
   typecheck:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'sionic-onprem' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -46,7 +46,7 @@ jobs:
         run: bun run typecheck
 
   build:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'sionic-onprem' }}
     needs: [test, typecheck]
     permissions:
       contents: write
@@ -86,12 +86,15 @@ jobs:
           fi
 
   draft-release:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'sionic-onprem' }}
     needs: [build]
     if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
     permissions:
       contents: write
     steps:
+      # sionic-onprem runner image has no gh CLI (ubuntu-latest preinstalls it).
+      - name: Install gh
+        run: command -v gh >/dev/null || curl -fsSL https://github.com/cli/cli/releases/download/v2.102.0/gh_2.102.0_linux_amd64.tar.gz | sudo tar xz -C /usr/local --strip-components=1 gh_2.102.0_linux_amd64/bin/gh
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0

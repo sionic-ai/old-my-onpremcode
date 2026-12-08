@@ -15,7 +15,7 @@ on:
 
 jobs:
   agent:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'sionic-onprem' }}
     # @sisyphus-dev-ai mention only (maintainers, exclude self)
     if: |
       github.event_name == 'workflow_dispatch' ||
@@ -28,6 +28,13 @@ jobs:
       contents: read
     
     steps:
+      # sionic-onprem runner image lacks tools ubuntu-latest preinstalls; archive.ubuntu.com is slow from the runner, so use the kakao mirror.
+      - name: Use apt mirror (sionic-onprem)
+        run: |
+          sudo sed -i -E 's#https?://(archive|security)\.ubuntu\.com/ubuntu#http://mirror.kakao.com/ubuntu#g' /etc/apt/sources.list.d/*.sources
+      # sionic-onprem runner image has no gh CLI (ubuntu-latest preinstalls it).
+      - name: Install gh
+        run: command -v gh >/dev/null || curl -fsSL https://github.com/cli/cli/releases/download/v2.102.0/gh_2.102.0_linux_amd64.tar.gz | sudo tar xz -C /usr/local --strip-components=1 gh_2.102.0_linux_amd64/bin/gh
       # Checkout with sisyphus-dev-ai's PAT
       - uses: actions/checkout@v5
         with:
